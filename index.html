@@ -71,7 +71,6 @@ h1, h2 { text-wrap: balance; }
 .blob::before { content: ""; position: absolute; inset: 0; transform: translate(18px, 18px); background: var(--mustard); border-radius: 14px; }
 .blob img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; border-radius: 14px; transition: transform .35s ease; }
 .blob:hover img { transform: translate(6px, 6px); }
-.hi { font-weight: 600; font-size: 1.05rem; color: var(--thread); margin-bottom: 12px; }
 .hello h1 { font-weight: 300; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; color: var(--plum); max-width: 18ch; margin-bottom: 22px; }
 .hello h1 b { font-weight: 600; }
 .hello .body { max-width: 54ch; color: var(--soft-ink); }
@@ -81,15 +80,12 @@ h1, h2 { text-wrap: balance; }
 .door { min-height: 420px; padding: 48px 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; text-decoration: none; color: var(--white); position: relative; overflow: hidden; }
 .door svg.art { align-self: flex-end; flex: none; transition: transform .35s ease; }
 .door:hover svg.art { transform: translateY(-6px) rotate(-3deg); }
-.door .kick { font-weight: 500; font-size: 0.98rem; letter-spacing: 0.02em; }
 .door h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 600; line-height: 1.15; max-width: 16ch; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .door p { max-width: 44ch; color: rgba(255, 255, 255, 0.9); }
 .door .go { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; font-weight: 600; padding: 12px 20px; border-radius: 8px; background: var(--mustard); color: var(--plum); }
 .door .go svg { width: 16px; height: 16px; }
 .d-teams { background: var(--petrol); }
-.d-teams .kick { color: #F6CF73; }
 .d-wine { background: var(--wine); }
-.d-wine .kick { color: #F6CF73; }
 .door .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
 
 footer { background: var(--plum); color: rgba(255, 255, 255, 0.86); font-size: 0.95rem; }
@@ -133,7 +129,6 @@ footer .legal { width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.16); pa
     <div class="in">
       <div class="blob"><img src="/assets/portrait.jpg" alt="Ariadna Martín" width="640" height="800"></div>
       <div>
-        <p class="hi" data-t="hi">Hi, I'm Ariadna</p>
         <h1 data-t="title">I help things <b>work better, from the inside.</b></h1>
         <div class="body">
           <p data-t="b1">I've spent 16+ years in tech, leading engineering teams and helping them deliver. I live in the Empordà, surrounded by vineyards, and I also help wineries sell better online.</p>
@@ -146,7 +141,6 @@ footer .legal { width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.16); pa
   <nav class="doors" aria-label="What I do">
     <a class="door d-teams" href="/teams/">
       <div>
-        <p class="kick" data-t="k1">For tech teams</p>
         <h2 data-t="h1">Delivery and engineering leadership</h2>
       </div>
       <p data-t="p1">For CTOs and founders whose team is growing faster than their way of working. It starts with a free 45-minute Delivery Health Check.</p>
@@ -166,7 +160,6 @@ footer .legal { width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.16); pa
     </a>
     <a class="door d-wine" href="/nota-de-tast/" hreflang="ca">
       <div>
-        <p class="kick" data-t="k2">For wineries</p>
         <h2>Nota de Tast</h2>
       </div>
       <p data-t="p2">Your winery's website, tasted with care, like a wine: a score for each phase, what's costing you sales and where to start. The mini note is free.</p>
@@ -202,40 +195,34 @@ footer .legal { width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.16); pa
 <script>
 var T = {
   en: {
-    hi: 'Hi, I’m Ariadna',
     title: 'I help things <b>work better, from the inside.</b>',
     b1: 'I’ve spent 16+ years in tech, leading engineering teams and helping them deliver. I live in the Empordà, surrounded by vineyards, and I also help wineries sell better online.',
     b2: 'Two very different worlds, the same way of working: look at how things really work, find where they get stuck, and fix that part.',
-    k1: 'For tech teams', h1: 'Delivery and engineering leadership',
+    h1: 'Delivery and engineering leadership',
     p1: 'For CTOs and founders whose team is growing faster than their way of working. It starts with a free 45-minute Delivery Health Check.',
     g1: 'See how I help teams',
-    k2: 'For wineries',
     p2: 'Your winery’s website, tasted with care, like a wine: a score for each phase, what’s costing you sales and where to start. The mini note is free.',
     g2: 'Ask for your mini note', cv: 'CV', skip: 'Skip to content', legalLink: 'Privacy &amp; legal',
     legal: '© 2026 Ariadna Martín Sánchez · From the Empordà, working with teams across Europe'
   },
   es: {
-    hi: 'Hola, soy Ariadna',
     title: 'Ayudo a que las cosas <b>funcionen mejor, desde dentro.</b>',
     b1: 'Llevo más de 16 años en tecnología, liderando equipos de ingeniería y ayudándoles a entregar. Vivo en el Empordà, rodeada de viñas, y también ayudo a bodegas a vender mejor online.',
     b2: 'Dos mundos muy distintos, la misma forma de trabajar: mirar cómo funcionan las cosas de verdad, encontrar dónde se atascan y arreglar esa parte.',
-    k1: 'Para equipos tech', h1: 'Delivery y liderazgo de ingeniería',
+    h1: 'Delivery y liderazgo de ingeniería',
     p1: 'Para CTOs y fundadores cuyo equipo crece más rápido que su forma de trabajar. Empieza con un Delivery Health Check gratuito de 45 minutos.',
     g1: 'Cómo ayudo a equipos',
-    k2: 'Para bodegas',
     p2: 'La web de tu bodega, catada con calma, como un vino: una nota por fase, lo que te hace perder ventas y por dónde empezar. La mini nota es gratis.',
     g2: 'Pide tu mini nota', cv: 'Currículum', skip: 'Saltar al contenido', legalLink: 'Privacidad y aviso legal',
     legal: '© 2026 Ariadna Martín Sánchez · Desde el Empordà, con equipos de toda Europa'
   },
   ca: {
-    hi: 'Hola, soc l’Ariadna',
     title: 'Ajudo que les coses <b>funcionin millor, des de dins.</b>',
     b1: 'Fa més de 16 anys que treballo en tecnologia, liderant equips d’enginyeria i ajudant-los a entregar. Visc a l’Empordà, envoltada de vinyes, i també ajudo cellers a vendre millor en línia.',
     b2: 'Dos mons molt diferents, la mateixa manera de treballar: mirar com funcionen les coses de debò, trobar on s’encallen i arreglar aquella part.',
-    k1: 'Per a equips tech', h1: 'Delivery i lideratge d’enginyeria',
+    h1: 'Delivery i lideratge d’enginyeria',
     p1: 'Per a CTOs i fundadors amb un equip que creix més de pressa que la seva manera de treballar. Comença amb un Delivery Health Check gratuït de 45 minuts.',
     g1: 'Com ajudo equips',
-    k2: 'Per a cellers',
     p2: 'La web del teu celler, tastada amb calma, com un vi: una nota per fase, el que et fa perdre vendes i per on començar. La mini nota és gratis.',
     g2: 'Demana la teva mini nota', cv: 'Currículum', skip: 'Salta al contingut', legalLink: 'Privacitat i avís legal',
     legal: '© 2026 Ariadna Martín Sánchez · Des de l’Empordà, amb equips de tot Europa'
