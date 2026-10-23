@@ -93,6 +93,8 @@ h1, h2, h3 { text-wrap: balance; }
 .blob::before { content: ""; position: absolute; inset: 0; transform: translate(18px, 18px); background: var(--mustard); border-radius: 14px; }
 .blob img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; border-radius: 14px; transition: transform .35s ease; }
 .blob:hover img { transform: translate(6px, 6px); }
+/* Note: the brand label, a small mustard sticky note tilted like the logo squares. */
+.hello .hi { display: block; width: fit-content; background: var(--mustard); color: var(--plum); font-weight: 600; font-size: 0.95rem; line-height: 1.3; letter-spacing: 0; padding: 6px 12px 5px; border-radius: 2px; transform: rotate(-3deg); transform-origin: left center; margin-bottom: 20px; }
 .hello h1 { font-weight: 300; font-size: clamp(1.95rem, 3.7vw, 2.8rem); line-height: 1.15; margin-bottom: 24px; max-width: 20ch; }
 .hello h1 b { font-weight: 500; }
 .hello .claim { font-weight: 600; font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.4; margin-bottom: 22px; max-width: 38ch; }
@@ -316,6 +318,7 @@ footer .legal { border-top: 1px solid rgba(255, 255, 255, 0.16); padding-block: 
         <img src="/assets/portrait.jpg" loading="eager" decoding="async" alt="Ariadna Martin" width="640" height="800">
       </div>
       <div>
+        <p class="hi">Hi, I'm Ariadna</p>
         <h1>Is your engineering team growing faster than your <b>way of working?</b></h1>
         <p class="claim">I help CTOs, engineering leaders and founders of growing tech teams make delivery predictable again.</p>
         <div class="body">
