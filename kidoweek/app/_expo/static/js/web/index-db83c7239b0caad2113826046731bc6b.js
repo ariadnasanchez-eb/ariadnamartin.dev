@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var t=r(d[0]),n=r(d[1]),o=r(d[2]);function u(){const{signedIn:u,onboarded:c}=(0,n.useStore)();return u?(0,o.jsx)(t.Redirect,{href:c?'/today':'/family'}):(0,o.jsx)(t.Redirect,{href:"/sign-in"})}},786,[793,806,6]);
