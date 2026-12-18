@@ -50,7 +50,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   return r.ok;
 }
 
-type Booking = { id: string; full_name: string; email: string; status: string; workshop_slug: string; amount_cents: number | null };
+type Booking = { id: string; full_name: string; email: string; status: string; workshop_slug: string; amount_cents: number | null; mode?: string };
 type Session = { workshop_name: string; starts_at: string; location: string | null; mode?: string } | null;
 
 export function participantEmail(b: Booking, s: Session) {
@@ -64,6 +64,12 @@ export function participantEmail(b: Booking, s: Session) {
           ? (s?.location ? `\n\nEs fa en línia. Enllaç: ${s.location}` : `\n\nEs fa en línia: t'enviaré l'enllaç de la videotrucada abans del taller.`)
           : (s?.location ? `\n\nLloc: ${s.location}` : `\n\nT'enviaré l'adreça de la sala abans del taller.`)) +
         `\n\nTingues el portàtil carregat. Si tens qualsevol dubte, respon aquest correu.\n\nFins aviat,\nAriadna Martín\n${SITE}/tallers-ia/`,
+    };
+  }
+  if (b.status === "waitlist" && b.mode === "empresa") {
+    return {
+      subject: `Sol·licitud rebuda: ${name} a la teva empresa`,
+      text: `Hola ${first},\n\nGràcies per l'interès en fer el taller «${name}» a la vostra empresa. T'escriuré en dos dies laborables per preparar una proposta amb data i preu.\n\nAriadna Martín\n${SITE}/tallers-ia/`,
     };
   }
   if (b.status === "waitlist") {

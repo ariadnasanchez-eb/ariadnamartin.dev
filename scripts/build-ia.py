@@ -613,7 +613,7 @@ def page_workshops(d):
         cont = "".join(f"<li>{esc(c)}</li>" for c in w["content"])
         cards.append(
             f'<li class="w" id="taller-{esc(w["slug"])}"><div class="meta"><span class="{TINTS[i % 5]}">{hours(w["durationMin"])}</span>'
-            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">{esc(wd["town"])} o en línia</span></div>'
+            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">{esc(wd["town"])} · en línia · a la teva empresa</span></div>'
             f'<h3>{esc(w["name"])}</h3><p>{esc(w["summary"])}</p><ul>{cont}</ul>'
             f'<div class="foot"><span class="price">{w["priceEur"]} € <small>per persona · preu inicial</small></span>'
             f'<a class="btn dark" href="#reserva" data-ws="{esc(w["slug"])}">Reserva plaça</a></div></li>'
@@ -635,8 +635,8 @@ def page_workshops(d):
       <div>
         <p class="hi">Tallers d'IA · {esc(wd["town"])} i en línia</p>
         <h1>Aprèn IA en grups reduïts, <b>amb exemples reals i atenció personalitzada.</b></h1>
-        <div class="body"><p>Tallers pràctics de 2 a 3 hores, presencials en un espai a {esc(wd["town"])} (Alt Empordà) o en línia per videotrucada. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
-        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>Presencial a {esc(wd["town"])} o en línia</li><li>En català, castellà o anglès</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
+        <div class="body"><p>Tallers pràctics de 2 a 3 hores, presencials en un espai a {esc(wd["town"])} (Alt Empordà), en línia per videotrucada o a la teva empresa. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
+        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>A {esc(wd["town"])}, en línia o a la teva empresa</li><li>En català, castellà o anglès</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
         <div class="actions">
           <a class="btn" href="#tallers">Mira els tallers {ARROW}</a>
           <a class="btn ghost" href="#dates">Properes dates</a>
@@ -689,13 +689,18 @@ def page_workshops(d):
             <div class="radios">
               <label><input type="radio" name="b-mode" value="presencial" checked> Presencial a {esc(wd["town"])}</label>
               <label><input type="radio" name="b-mode" value="online"> En línia</label>
+              <label><input type="radio" name="b-mode" value="empresa"> A la teva empresa</label>
             </div>
           </fieldset>
           <fieldset>
             <legend>Idioma preferit</legend>
             <div class="radios">{lang_radios}</div>
           </fieldset>
-          <label for="b-date">Data seleccionada<select id="b-date" required><option value="">Avisa’m quan hi hagi data</option></select></label>
+          <div class="row2" id="b-company-wrap" hidden>
+            <label for="b-company">Empresa i població<input id="b-company" autocomplete="organization"></label>
+            <label for="b-people"><span>Persones <span class="opt">(aprox.)</span></span><input id="b-people" type="number" min="1" max="100" inputmode="numeric"></label>
+          </div>
+          <label for="b-date" id="b-date-wrap">Data seleccionada<select id="b-date" required><option value="">Avisa’m quan hi hagi data</option></select></label>
           <div class="row2">
             <label for="b-name">Nom i cognoms<input id="b-name" autocomplete="name" required></label>
             <label for="b-email">Correu electrònic<input id="b-email" type="email" autocomplete="email" required></label>
@@ -731,7 +736,7 @@ def page_workshops(d):
         <div><h3>Cal tenir experiència?</h3><p>No. Els tallers parteixen de zero i adapto els exercicis al nivell del grup.</p></div>
         <div><h3>On es fan?</h3><p>En un espai a {esc(wd["town"])} (Alt Empordà), o en línia. L'adreça exacta o l'enllaç t'arriben amb la confirmació.</p></div>
         <div><h3>I si no es forma el grup?</h3><p>Si no arribem a {wd["minParticipants"]} persones, t'avisaré amb antelació i podràs canviar de data o anul·lar la reserva sense cost.</p></div>
-        <div><h3>Ho podeu fer per al meu equip?</h3><p>Sí. Preparo formacions privades per a empreses i equips, adaptades a la vostra feina. <a href="/consultoria-ia/#contacte">Demana una proposta</a>.</p></div>
+        <div><h3>Ho podeu fer per al meu equip?</h3><p>Sí. Tria «A la teva empresa» al formulari: vinc a les vostres instal·lacions o ho fem en línia, amb exemples de la vostra feina. Et faré una proposta amb data i preu per al grup.</p></div>
         <div><h3>En quin idioma?</h3><p>En català, castellà o anglès. Indica el que prefereixis al formulari; cada grup es fa en un sol idioma.</p></div>
         <div><h3>Es poden fer en línia?</h3><p>Sí. Els mateixos tallers, amb el mateix preu i en grups de {wd["minParticipants"]} a {wd["capacity"]} persones, per videotrucada. Amb la confirmació rebràs l'enllaç.</p></div>
       </div>
@@ -745,7 +750,7 @@ var WORKSHOPS = {js({w["slug"]: {"name": w["name"], "price": w["priceEur"], "min
 var STATIC_SESSIONS = {js(d["sessions"])};
 {COMMON_JS}
 var SESSIONS = [];
-var MODE = {{ presencial: 'Presencial a {esc(wd["town"])}', online: 'En línia' }};
+var MODE = {{ presencial: 'Presencial a {esc(wd["town"])}', online: 'En línia', empresa: 'A la teva empresa' }};
 var LANG = {js(wd["languages"])};
 function radio(n) {{ var r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ''; }}
 function setRadio(n, v) {{ var r = document.querySelector('input[name="' + n + '"][value="' + v + '"]'); if (r) r.checked = true; }}
@@ -782,7 +787,8 @@ function fillDates() {{
   sel.value = keep; if (sel.value !== keep) sel.value = '';
 }}
 $('b-ws').addEventListener('change', fillDates);
-document.querySelectorAll('input[name="b-mode"]').forEach(function (r) {{ r.addEventListener('change', fillDates); }});
+function modeUI() {{ var e = radio('b-mode') === 'empresa'; $('b-company-wrap').hidden = !e; $('b-date-wrap').hidden = e; if (e) $('b-date').value = ''; }}
+document.querySelectorAll('input[name="b-mode"]').forEach(function (r) {{ r.addEventListener('change', function () {{ modeUI(); fillDates(); }}); }});
 $('b-date').addEventListener('change', function () {{ var s = SESSIONS.filter(function (x) {{ return x.id === $('b-date').value; }})[0]; if (s) setRadio('b-lang', s.language || 'ca'); }});
 document.querySelectorAll('[data-ws]').forEach(function (a) {{
   a.addEventListener('click', function () {{ $('b-ws').value = a.dataset.ws; fillDates(); }});
@@ -810,7 +816,8 @@ $('book').addEventListener('submit', function (e) {{
   var err = $('b-err'); err.hidden = true;
   var WHEN = {{ matins: 'matins entre setmana', tardes: 'tardes entre setmana', caps_de_setmana: 'caps de setmana' }};
   var when_ = Array.prototype.map.call(document.querySelectorAll('input[name="b-when"]:checked'), function (c) {{ return c.value; }});
-  var f = {{ mode: radio('b-mode'), lang: radio('b-lang'), ws: val('b-ws'), date: val('b-date'), name: val('b-name'), email: val('b-email'), phone: val('b-phone'), activity: val('b-activity'), comments: val('b-comments') }};
+  var f = {{ mode: radio('b-mode'), lang: radio('b-lang'), ws: val('b-ws'), date: val('b-date'), name: val('b-name'), email: val('b-email'), phone: val('b-phone'), activity: val('b-activity'), comments: val('b-comments'), company: val('b-company'), people: val('b-people') }};
+  if (f.mode === 'empresa') {{ f.date = ''; if (!f.company) return fail(err, 'Indica l’empresa i la població.', 'b-company'); f.comments = 'Empresa: ' + f.company + (f.people ? ' · Persones: ' + f.people : '') + (f.comments ? '\\n' + f.comments : ''); }}
   if (!f.ws) return fail(err, 'Tria un taller.', 'b-ws');
   if (f.name.length < 2) return fail(err, 'Necessito el teu nom i cognoms.', 'b-name');
   if (!okEmail(f.email)) return fail(err, 'Revisa el correu electrònic.', 'b-email');
@@ -822,7 +829,7 @@ $('book').addEventListener('submit', function (e) {{
   var when = s ? fmt.format(new Date(s.starts_at)) : 'quan hi hagi data';
   if (!LIVE) {{
     var text = 'Hola Ariadna,\\n\\nVull reservar plaça al taller «' + w.name + '» (' + when + ').\\n\\nNom: ' + f.name + '\\nCorreu: ' + f.email +
-      (f.phone ? '\\nTelèfon: ' + f.phone : '') + '\\nActivitat: ' + f.activity + '\\nModalitat: ' + MODE[f.mode] + '\\nIdioma preferit: ' + LANG[f.lang] + (when_.length ? '\\nHorari preferit: ' + when_.map(function (w) {{ return WHEN[w]; }}).join(', ') : '') + (f.comments ? '\\n\\nComentaris: ' + f.comments : '') +
+      (f.phone ? '\\nTelèfon: ' + f.phone : '') + '\\nActivitat: ' + f.activity + '\\nModalitat: ' + MODE[f.mode] + (f.mode === 'empresa' ? '\\nEmpresa: ' + f.company + (f.people ? ' (' + f.people + ' persones aprox.)' : '') : '') + '\\nIdioma preferit: ' + LANG[f.lang] + (when_.length ? '\\nHorari preferit: ' + when_.map(function (w) {{ return WHEN[w]; }}).join(', ') : '') + (val('b-comments') ? '\\n\\nComentaris: ' + val('b-comments') : '') +
       '\\n\\nHe llegit i accepto la política de privacitat.';
     mailBox(box, 'Reserva taller: ' + w.name, text, 'Gairebé fet.');
     return show($('book'), box);
@@ -834,7 +841,8 @@ $('book').addEventListener('submit', function (e) {{
         return api('/functions/v1/ia-checkout', {{ booking_id: r.id, token: r.token }}).then(function (c) {{ location.href = c.url; }});
       }}
       api('/functions/v1/ia-booking-email', {{ booking_id: r.id, token: r.token }}).catch(function () {{}});
-      if (r.status === 'waitlist') doneBox(box, 'Apuntat a la llista!', ['T’escriuré a ' + f.email + ' quan hi hagi una data per a «' + w.name + '».']);
+      if (f.mode === 'empresa') doneBox(box, 'Sol·licitud rebuda!', ['T’escriuré a ' + f.email + ' per preparar una proposta de «' + w.name + '» per a ' + f.company + '.']);
+      else if (r.status === 'waitlist') doneBox(box, 'Apuntat a la llista!', ['T’escriuré a ' + f.email + ' quan hi hagi una data per a «' + w.name + '».']);
       else doneBox(box, 'Sol·licitud rebuda!', ['T’he guardat una plaça al taller «' + w.name + '» (' + when + ').', 'Et confirmaré la plaça per correu a ' + f.email + ' i t’explicaré com fer el pagament. No pagaràs res fins que el grup estigui confirmat.']);
       show($('book'), box);
     }})

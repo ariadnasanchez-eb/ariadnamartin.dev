@@ -101,7 +101,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
     <section id="t-bookings" hidden>
       <div class="card">
         <div class="row" style="justify-content: space-between; margin-bottom: 12px">
-          <label style="min-width: 280px">Filtra per data<select id="b-filter"><option value="">Totes</option><option value="waitlist">Llista d'espera (sense data)</option></select></label>
+          <label style="min-width: 280px">Filtra per data<select id="b-filter"><option value="">Totes</option><option value="waitlist">Llista d'espera i empreses (sense data)</option></select></label>
           <button type="button" class="alt" id="b-csv">Exporta CSV</button>
         </div>
         <p class="muted" id="prefs"></p>
@@ -231,10 +231,10 @@ function whenTxt(b) { return (b.schedule_pref || []).map(function (w) { return W
 function renderPrefs() {
   var c = { matins: 0, tardes: 0, caps_de_setmana: 0 }, n = 0;
   BOOK.forEach(function (b) { if (b.schedule_pref && b.schedule_pref.length) { n++; b.schedule_pref.forEach(function (w) { if (w in c) c[w]++; }); } });
-  var m = { presencial: 0, online: 0 }, l = { ca: 0, es: 0, en: 0 };
+  var m = { presencial: 0, online: 0, empresa: 0 }, l = { ca: 0, es: 0, en: 0 };
   BOOK.forEach(function (b) { if (b.mode in m) m[b.mode]++; if (b.language in l) l[b.language]++; });
   $('prefs').textContent = (n ? 'Horari preferit (' + n + ' persones): matins ' + c.matins + ' · tardes ' + c.tardes + ' · caps de setmana ' + c.caps_de_setmana : 'Encara ningú ha indicat horari preferit.') +
-    ' | Modalitat: presencial ' + m.presencial + ' · en línia ' + m.online + ' | Idioma: català ' + l.ca + ' · castellà ' + l.es + ' · anglès ' + l.en;
+    ' | Modalitat: presencial ' + m.presencial + ' · en línia ' + m.online + ' · empresa ' + m.empresa + ' | Idioma: català ' + l.ca + ' · castellà ' + l.es + ' · anglès ' + l.en;
 }
 function sessLabel(b) {
   var s = SESS.filter(function (x) { return x.id === b.session_id; })[0];
@@ -253,7 +253,7 @@ function renderBookings() {
     var tr = el('tr');
     var p = el('td'); p.appendChild(el('div', b.full_name)); p.appendChild(el('div', b.email + (b.phone ? ' · ' + b.phone : ''), 'muted')); tr.appendChild(p);
     tr.appendChild(el('td', sessLabel(b)));
-    var a = el('td'); a.appendChild(el('div', b.activity)); a.appendChild(el('div', (b.mode === 'online' ? 'En línia' : 'Presencial') + ' · ' + (CFG.languages[b.language] || b.language || ''), 'muted')); if (b.schedule_pref && b.schedule_pref.length) a.appendChild(el('div', 'Horari: ' + whenTxt(b), 'muted')); if (b.comments) a.appendChild(el('div', b.comments, 'muted')); tr.appendChild(a);
+    var a = el('td'); a.appendChild(el('div', b.activity)); a.appendChild(el('div', (b.mode === 'online' ? 'En línia' : b.mode === 'empresa' ? 'A la seva empresa' : 'Presencial') + ' · ' + (CFG.languages[b.language] || b.language || ''), 'muted')); if (b.schedule_pref && b.schedule_pref.length) a.appendChild(el('div', 'Horari: ' + whenTxt(b), 'muted')); if (b.comments) a.appendChild(el('div', b.comments, 'muted')); tr.appendChild(a);
     var st = el('td'); st.appendChild(el('span', b.status, 'pill ' + b.status)); tr.appendChild(st);
     tr.appendChild(el('td', b.payment_status + (b.amount_cents ? ' · ' + (b.amount_cents / 100).toFixed(2).replace('.', ',') + ' €' : '')));
     tr.appendChild(el('td', fmt.format(new Date(b.created_at))));
