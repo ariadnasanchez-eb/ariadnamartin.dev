@@ -70,7 +70,7 @@ create table if not exists public.ia_bookings (
   activity text not null check (char_length(activity) between 1 and 200),
   comments text check (char_length(comments) <= 2000),
   -- Preferència d'horari: matins, tardes, caps_de_setmana (per decidir quan programar tallers)
-  mode text not null default 'presencial' check (mode in ('presencial', 'online')),
+  mode text not null default 'presencial' check (mode in ('presencial', 'online', 'empresa')),
   language text not null default 'ca' check (language in ('ca', 'es', 'en')),
   schedule_pref text[] not null default '{}' check (schedule_pref <@ array['matins', 'tardes', 'caps_de_setmana']::text[]),
   privacy_accepted_at timestamptz not null,
