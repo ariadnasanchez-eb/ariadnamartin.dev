@@ -84,7 +84,9 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
           <label>Preu per persona (€)<input id="s-price" type="number" min="0" step="0.01" required></label>
           <label>Places (màx. 6)<input id="s-cap" type="number" min="1" max="6" required></label>
           <label>Mínim per confirmar<input id="s-min" type="number" min="1" max="6" required></label>
-          <label>Lloc (només s'envia als inscrits)<input id="s-loc"></label>
+          <label>Modalitat<select id="s-mode"><option value="presencial">Presencial</option><option value="online">En línia</option></select></label>
+          <label>Idioma<select id="s-lang"><option value="ca">Català</option><option value="es">Castellà</option><option value="en">Anglès</option></select></label>
+          <label>Lloc o enllaç (només s'envia als inscrits)<input id="s-loc"></label>
           <label>Estat<select id="s-status"><option value="draft">Esborrany (no es mostra)</option><option value="open">Oberta a reserves</option><option value="confirmed">Grup confirmat</option><option value="done">Feta</option></select></label>
           <div class="row"><button type="submit">Desa</button><button type="button" class="alt" id="s-reset">Nova</button></div>
         </form>
@@ -92,7 +94,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
       </div>
       <div class="card">
         <h2>Dates</h2>
-        <div class="wrap"><table><thead><tr><th>Taller</th><th>Data</th><th>Preu</th><th>Inscrits</th><th>Estat</th><th></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+        <div class="wrap"><table><thead><tr><th>Taller</th><th>Data</th><th>Modalitat</th><th>Preu</th><th>Inscrits</th><th>Estat</th><th></th></tr></thead><tbody id="s-rows"></tbody></table></div>
       </div>
     </section>
 
@@ -102,6 +104,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
           <label style="min-width: 280px">Filtra per data<select id="b-filter"><option value="">Totes</option><option value="waitlist">Llista d'espera (sense data)</option></select></label>
           <button type="button" class="alt" id="b-csv">Exporta CSV</button>
         </div>
+        <p class="muted" id="prefs"></p>
         <div class="wrap"><table><thead><tr><th>Persona</th><th>Taller / data</th><th>Activitat</th><th>Estat</th><th>Pagament</th><th>Rebuda</th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
         <p class="muted">Les devolucions es fan al tauler de Stripe; quan Stripe les confirma, la inscripció passa a «refunded» sola.</p>
       </div>
@@ -166,6 +169,7 @@ function resetForm() {
 }
 function wsDefaults() { var w = CFG.workshops[$('s-ws').value]; if (w && !EDIT) { $('s-dur').value = w.min; $('s-price').value = w.price; } }
 $('s-ws').addEventListener('change', wsDefaults);
+$('s-mode').addEventListener('change', function () { if (EDIT) return; $('s-loc').value = $('s-mode').value === 'online' ? '' : (CFG.location || ''); $('s-loc').placeholder = $('s-mode').value === 'online' ? 'Enllaç de la videotrucada' : ''; });
 $('s-reset').addEventListener('click', resetForm);
 function localInput(iso) { var d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 $('s-form').addEventListener('submit', function (e) {
@@ -173,7 +177,7 @@ $('s-form').addEventListener('submit', function (e) {
   var ws = $('s-ws').value;
   var row = { workshop_slug: ws, workshop_name: CFG.workshops[ws].name, starts_at: new Date($('s-at').value).toISOString(),
     duration_min: +$('s-dur').value, price_cents: Math.round(+$('s-price').value * 100), capacity: +$('s-cap').value,
-    min_participants: +$('s-min').value, location: $('s-loc').value.trim() || null, status: $('s-status').value };
+    min_participants: +$('s-min').value, mode: $('s-mode').value, language: $('s-lang').value, location: $('s-loc').value.trim() || null, status: $('s-status').value };
   var p = EDIT ? req('PATCH', '/rest/v1/ia_sessions?id=eq.' + EDIT, row) : req('POST', '/rest/v1/ia_sessions', row);
   p.then(function () { $('s-msg').className = 'ok'; $('s-msg').textContent = 'Desat.'; resetForm(); return loadAll(); })
    .catch(function (x) { $('s-msg').className = 'msg'; $('s-msg').textContent = 'No s’ha pogut desar: ' + x.message; });
@@ -185,6 +189,7 @@ function renderSessions() {
     var tr = el('tr'), n = taken(s.id);
     tr.appendChild(el('td', s.workshop_name));
     tr.appendChild(el('td', fmt.format(new Date(s.starts_at))));
+    tr.appendChild(el('td', (s.mode === 'online' ? 'En línia' : 'Presencial') + ' · ' + (CFG.languages[s.language] || s.language)));
     tr.appendChild(el('td', (s.price_cents / 100).toFixed(2).replace('.', ',') + ' €'));
     var c = el('td', n + ' / ' + s.capacity + (n < s.min_participants && s.status !== 'cancelled' ? ' (mínim ' + s.min_participants + ')' : '')); tr.appendChild(c);
     var st = el('td'); st.appendChild(el('span', s.status, 'pill ' + s.status)); tr.appendChild(st);
@@ -194,7 +199,7 @@ function renderSessions() {
       EDIT = s.id; $('s-title').textContent = 'Edita la data';
       $('s-ws').value = s.workshop_slug; $('s-at').value = localInput(s.starts_at); $('s-dur').value = s.duration_min;
       $('s-price').value = (s.price_cents / 100); $('s-cap').value = s.capacity; $('s-min').value = s.min_participants;
-      $('s-loc').value = s.location || ''; $('s-status').value = s.status === 'cancelled' ? 'draft' : s.status; window.scrollTo(0, 0);
+      $('s-mode').value = s.mode || 'presencial'; $('s-lang').value = s.language || 'ca'; $('s-loc').value = s.location || ''; $('s-status').value = s.status === 'cancelled' ? 'draft' : s.status; window.scrollTo(0, 0);
     });
     var see = el('button', 'Inscrits', 'sm alt'); see.type = 'button';
     see.addEventListener('click', function () { $('b-filter').value = s.id; renderBookings(); document.querySelector('[data-tab="t-bookings"]').click(); });
@@ -221,6 +226,16 @@ function renderSessions() {
 }
 
 // Inscripcions
+var WHEN = { matins: 'matins', tardes: 'tardes', caps_de_setmana: 'caps de setmana' };
+function whenTxt(b) { return (b.schedule_pref || []).map(function (w) { return WHEN[w] || w; }).join(', '); }
+function renderPrefs() {
+  var c = { matins: 0, tardes: 0, caps_de_setmana: 0 }, n = 0;
+  BOOK.forEach(function (b) { if (b.schedule_pref && b.schedule_pref.length) { n++; b.schedule_pref.forEach(function (w) { if (w in c) c[w]++; }); } });
+  var m = { presencial: 0, online: 0 }, l = { ca: 0, es: 0, en: 0 };
+  BOOK.forEach(function (b) { if (b.mode in m) m[b.mode]++; if (b.language in l) l[b.language]++; });
+  $('prefs').textContent = (n ? 'Horari preferit (' + n + ' persones): matins ' + c.matins + ' · tardes ' + c.tardes + ' · caps de setmana ' + c.caps_de_setmana : 'Encara ningú ha indicat horari preferit.') +
+    ' | Modalitat: presencial ' + m.presencial + ' · en línia ' + m.online + ' | Idioma: català ' + l.ca + ' · castellà ' + l.es + ' · anglès ' + l.en;
+}
 function sessLabel(b) {
   var s = SESS.filter(function (x) { return x.id === b.session_id; })[0];
   return s ? s.workshop_name + ' · ' + fmt.format(new Date(s.starts_at)) : ((CFG.workshops[b.workshop_slug] || {}).name || b.workshop_slug) + ' · sense data';
@@ -238,7 +253,7 @@ function renderBookings() {
     var tr = el('tr');
     var p = el('td'); p.appendChild(el('div', b.full_name)); p.appendChild(el('div', b.email + (b.phone ? ' · ' + b.phone : ''), 'muted')); tr.appendChild(p);
     tr.appendChild(el('td', sessLabel(b)));
-    var a = el('td'); a.appendChild(el('div', b.activity)); if (b.comments) a.appendChild(el('div', b.comments, 'muted')); tr.appendChild(a);
+    var a = el('td'); a.appendChild(el('div', b.activity)); a.appendChild(el('div', (b.mode === 'online' ? 'En línia' : 'Presencial') + ' · ' + (CFG.languages[b.language] || b.language || ''), 'muted')); if (b.schedule_pref && b.schedule_pref.length) a.appendChild(el('div', 'Horari: ' + whenTxt(b), 'muted')); if (b.comments) a.appendChild(el('div', b.comments, 'muted')); tr.appendChild(a);
     var st = el('td'); st.appendChild(el('span', b.status, 'pill ' + b.status)); tr.appendChild(st);
     tr.appendChild(el('td', b.payment_status + (b.amount_cents ? ' · ' + (b.amount_cents / 100).toFixed(2).replace('.', ',') + ' €' : '')));
     tr.appendChild(el('td', fmt.format(new Date(b.created_at))));
@@ -275,8 +290,8 @@ function download(name, rows) {
   document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 $('b-csv').addEventListener('click', function () {
-  download('inscripcions-tallers.csv', [['Nom', 'Correu', 'Telèfon', 'Taller i data', 'Activitat', 'Comentaris', 'Estat', 'Pagament', 'Import (€)', 'Rebuda']].concat(
-    filtered().map(function (b) { return [b.full_name, b.email, b.phone, sessLabel(b), b.activity, b.comments, b.status, b.payment_status, b.amount_cents ? (b.amount_cents / 100).toFixed(2) : '', b.created_at]; })));
+  download('inscripcions-tallers.csv', [['Nom', 'Correu', 'Telèfon', 'Taller i data', 'Activitat', 'Modalitat', 'Idioma', 'Horari preferit', 'Comentaris', 'Estat', 'Pagament', 'Import (€)', 'Rebuda']].concat(
+    filtered().map(function (b) { return [b.full_name, b.email, b.phone, sessLabel(b), b.activity, b.mode, CFG.languages[b.language] || b.language, whenTxt(b), b.comments, b.status, b.payment_status, b.amount_cents ? (b.amount_cents / 100).toFixed(2) : '', b.created_at]; })));
 });
 $('l-csv').addEventListener('click', function () {
   download('consultes-ia.csv', [['Nom', 'Correu', 'Telèfon', 'Activitat', 'Servei', 'Vol millorar', 'Contacte preferit', 'Rebuda']].concat(
@@ -301,7 +316,7 @@ function loadAll() {
     req('GET', '/rest/v1/ia_settings?select=value&key=eq.payments')
   ]).then(function (r) {
     SESS = r[0] || []; BOOK = r[1] || []; LEADS = r[2] || [];
-    renderSessions(); renderBookings(); renderLeads(); renderPay(r[3] && r[3][0] ? r[3][0].value : 'off');
+    renderSessions(); renderBookings(); renderPrefs(); renderLeads(); renderPay(r[3] && r[3][0] ? r[3][0].value : 'off');
   }).catch(function (x) { $('s-msg').className = 'msg'; $('s-msg').textContent = 'Error carregant les dades: ' + x.message; });
 }
 resetForm();
