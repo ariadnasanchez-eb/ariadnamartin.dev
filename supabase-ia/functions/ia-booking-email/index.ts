@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
     if (typeof booking_id !== "string" || typeof token !== "string") return json({ error: "bad_request" }, 400);
     const db = admin();
     const { data: b } = await db.from("ia_bookings")
-      .select("*, session:ia_sessions(workshop_name, starts_at, location)")
+      .select("*, session:ia_sessions(workshop_name, starts_at, location, mode)")
       .eq("id", booking_id).eq("access_token", token).is("confirmation_sent_at", null).single();
     if (!b || !["requested", "waitlist"].includes(b.status)) return json({ sent: false });
     // Marquem primer per no enviar-lo dues vegades.
@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
     const m = participantEmail(b, b.session);
     const sent = await sendEmail(b.email, m.subject, m.text);
     await sendEmail(OWNER_EMAIL, `Nova ${b.status === "waitlist" ? "persona a la llista" : "sol·licitud"}: ${b.session?.workshop_name ?? b.workshop_slug}`,
-      `${b.full_name} (${b.email}${b.phone ? ", " + b.phone : ""})\nActivitat: ${b.activity}\nData: ${when(b.session?.starts_at)}\n${b.comments ?? ""}`);
+      `${b.full_name} (${b.email}${b.phone ? ", " + b.phone : ""})\nActivitat: ${b.activity}\nModalitat: ${b.mode} · Idioma: ${b.language}\nHorari preferit: ${(b.schedule_pref ?? []).join(", ") || "-"}\nData: ${when(b.session?.starts_at)}\n${b.comments ?? ""}`);
     return json({ sent });
   } catch (e) {
     console.error(e);

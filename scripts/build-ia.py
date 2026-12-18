@@ -180,6 +180,8 @@ h1, h2, h3 { text-wrap: balance; }
 .form .radios { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px; }
 .form .radios label, .form .consent { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; color: var(--ink); }
 .form .consent { align-items: flex-start; font-size: 0.92rem; }
+.form legend { display: block; }
+.form legend .opt { font-weight: 400; }
 .form .radios input, .form .consent input { width: 20px; height: 20px; min-height: 0; margin: 0; flex: none; accent-color: var(--petrol); }
 .form .consent input { margin-top: 3px; }
 .form .consent a { color: var(--petrol-deep); }
@@ -474,7 +476,7 @@ def page_consulting(d):
     <div class="in">
       <div>
         <h2 id="tl-t">Prefereixes aprendre en grup?</h2>
-        <p>Tallers presencials d'IA a l'Alt Empordà, en grups de 4 a 6 persones, en català i amb el teu portàtil.</p>
+        <p>Tallers d'IA en grups de 4 a 6 persones, presencials a {esc(d["workshopDefaults"]["town"])} (Alt Empordà) o en línia, en català, castellà o anglès.</p>
       </div>
       <a class="btn dark" href="/tallers-ia/">Mira els tallers {ARROW}</a>
     </div>
@@ -592,8 +594,8 @@ def page_workshops(d):
     cfg = {**d["backend"], "email": d["contactEmail"]}
     wd = d["workshopDefaults"]
     ws = d["workshops"]
-    title = "Tallers d'IA presencials a l'Alt Empordà · Ariadna Martín"
-    desc = f"Tallers pràctics d'intel·ligència artificial i ChatGPT per a autònoms a l'Alt Empordà (Girona): grups de {wd['minParticipants']} a {wd['capacity']} persones, presencials, en català i amb exercicis reals."
+    title = f"Tallers d'IA a {wd['town']} (Alt Empordà) i en línia · Ariadna Martín"
+    desc = f"Tallers pràctics d'intel·ligència artificial i ChatGPT per a autònoms a {wd['town']}, Alt Empordà (Girona): grups de {wd['minParticipants']} a {wd['capacity']} persones, presencials o en línia, en català, castellà o anglès i amb exercicis reals."
     jsonld = {
         "@context": "https://schema.org", "@type": "ItemList", "name": "Tallers d'IA presencials a l'Alt Empordà",
         "itemListElement": [
@@ -601,6 +603,7 @@ def page_workshops(d):
                 "@type": "Course", "name": w["name"], "description": w["summary"], "inLanguage": "ca",
                 "url": f"{SITE}/tallers-ia/#taller-{w['slug']}",
                 "provider": {"@type": "Person", "name": "Ariadna Martín Sánchez", "url": SITE + "/"},
+                "location": {"@type": "Place", "name": f"Espai a {wd['town']}", "address": {"@type": "PostalAddress", "addressLocality": wd["town"], "addressRegion": "Girona", "addressCountry": "ES"}},
                 "offers": {"@type": "Offer", "category": "Paid", "price": str(w["priceEur"]), "priceCurrency": "EUR"}}}
             for i, w in enumerate(ws)
         ],
@@ -610,7 +613,7 @@ def page_workshops(d):
         cont = "".join(f"<li>{esc(c)}</li>" for c in w["content"])
         cards.append(
             f'<li class="w" id="taller-{esc(w["slug"])}"><div class="meta"><span class="{TINTS[i % 5]}">{hours(w["durationMin"])}</span>'
-            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">Presencial · {esc(wd["language"])}</span></div>'
+            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">{esc(wd["town"])} o en línia</span></div>'
             f'<h3>{esc(w["name"])}</h3><p>{esc(w["summary"])}</p><ul>{cont}</ul>'
             f'<div class="foot"><span class="price">{w["priceEur"]} € <small>per persona · preu inicial</small></span>'
             f'<a class="btn dark" href="#reserva" data-ws="{esc(w["slug"])}">Reserva plaça</a></div></li>'
@@ -623,16 +626,17 @@ def page_workshops(d):
         ("Pràctica, no teoria", "Surts amb coses fetes i que pots fer servir l'endemà."),
     ]
     ben = "".join(f'<li class="area {TINTS[i]}"><h3>{esc(t)}</h3><p>{esc(p)}</p></li>' for i, (t, p) in enumerate(benefits))
+    lang_radios = "".join(f'<label><input type="radio" name="b-lang" value="{k}"{" checked" if k == "ca" else ""}> {esc(v)}</label>' for k, v in wd["languages"].items())
     pay_note = {"off": "", "test": '<p class="testmode" role="note">Pagament en línia en mode de prova: no es fa cap càrrec real.</p>'}[cfg["payments"]]
     return head(title, desc, "/tallers-ia/", jsonld) + header("/tallers-ia/", ("#reserva", "Reserva plaça")) + f"""
 <main id="top">
   <section class="hello">
     <div class="in">
       <div>
-        <p class="hi">Tallers presencials d'IA · Alt Empordà</p>
+        <p class="hi">Tallers d'IA · {esc(wd["town"])} i en línia</p>
         <h1>Aprèn IA en grups reduïts, <b>amb exemples reals i atenció personalitzada.</b></h1>
-        <div class="body"><p>Tallers pràctics de 2 a 3 hores en una sala polivalent de l'Alt Empordà. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
-        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>Presencial</li><li>En català</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
+        <div class="body"><p>Tallers pràctics de 2 a 3 hores, presencials en un espai a {esc(wd["town"])} (Alt Empordà) o en línia per videotrucada. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
+        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>Presencial a {esc(wd["town"])} o en línia</li><li>En català, castellà o anglès</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
         <div class="actions">
           <a class="btn" href="#tallers">Mira els tallers {ARROW}</a>
           <a class="btn ghost" href="#dates">Properes dates</a>
@@ -672,13 +676,25 @@ def page_workshops(d):
     <div class="in">
       <div>
         <h2 id="rs-t">Reserva la teva plaça.</h2>
-        <p class="lead">Omple el formulari i et confirmaré la plaça per correu. L'adreça exacta de la sala i el que cal portar t'arriben amb la confirmació.</p>
+        <p class="lead">Omple el formulari i et confirmaré la plaça per correu, amb tot el que cal portar.</p>
+        <p class="alt"><b>On:</b> espai a {esc(wd["town"])} (Alt Empordà) o en línia. L'adreça s'envia amb la confirmació.</p>
         <p class="alt">Dubtes? Escriu a <a href="mailto:{esc(d["contactEmail"])}">{esc(d["contactEmail"])}</a>.</p>
       </div>
       <div class="panel">
         <form class="form" id="book" novalidate>
           {pay_note}
           <label for="b-ws">Taller seleccionat<select id="b-ws" required><option value="">Tria un taller</option>{ws_opts}</select></label>
+          <fieldset>
+            <legend>Modalitat</legend>
+            <div class="radios">
+              <label><input type="radio" name="b-mode" value="presencial" checked> Presencial a {esc(wd["town"])}</label>
+              <label><input type="radio" name="b-mode" value="online"> En línia</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Idioma preferit</legend>
+            <div class="radios">{lang_radios}</div>
+          </fieldset>
           <label for="b-date">Data seleccionada<select id="b-date" required><option value="">Avisa’m quan hi hagi data</option></select></label>
           <div class="row2">
             <label for="b-name">Nom i cognoms<input id="b-name" autocomplete="name" required></label>
@@ -688,6 +704,14 @@ def page_workshops(d):
             <label for="b-phone"><span>Telèfon <span class="opt">(opcional)</span></span><input id="b-phone" type="tel" autocomplete="tel"></label>
             <label for="b-activity">Activitat professional<input id="b-activity" required></label>
           </div>
+          <fieldset>
+            <legend>Quan et va millor? <span class="opt">(pots triar-ne més d'un)</span></legend>
+            <div class="radios">
+              <label><input type="checkbox" name="b-when" value="matins"> Matins entre setmana</label>
+              <label><input type="checkbox" name="b-when" value="tardes"> Tardes entre setmana</label>
+              <label><input type="checkbox" name="b-when" value="caps_de_setmana"> Caps de setmana</label>
+            </div>
+          </fieldset>
           <label for="b-comments"><span>Comentaris <span class="opt">(opcional)</span></span><textarea id="b-comments" placeholder="Què t'agradaria aprendre, el teu nivell amb la IA…"></textarea></label>
           <label class="hp" aria-hidden="true">Web<input id="b-web" tabindex="-1" autocomplete="off"></label>
           {consent("b")}
@@ -705,10 +729,11 @@ def page_workshops(d):
       <div class="qa">
         <div><h3>Què he de portar?</h3><p>El teu portàtil carregat. Amb la confirmació t'explico si cal crear algun compte gratuït abans del taller.</p></div>
         <div><h3>Cal tenir experiència?</h3><p>No. Els tallers parteixen de zero i adapto els exercicis al nivell del grup.</p></div>
-        <div><h3>On es fan?</h3><p>En una sala polivalent de l'Alt Empordà. T'envio l'adreça exacta en confirmar la plaça.</p></div>
+        <div><h3>On es fan?</h3><p>En un espai a {esc(wd["town"])} (Alt Empordà), o en línia. L'adreça exacta o l'enllaç t'arriben amb la confirmació.</p></div>
         <div><h3>I si no es forma el grup?</h3><p>Si no arribem a {wd["minParticipants"]} persones, t'avisaré amb antelació i podràs canviar de data o anul·lar la reserva sense cost.</p></div>
         <div><h3>Ho podeu fer per al meu equip?</h3><p>Sí. Preparo formacions privades per a empreses i equips, adaptades a la vostra feina. <a href="/consultoria-ia/#contacte">Demana una proposta</a>.</p></div>
-        <div><h3>En quin idioma?</h3><p>En català. Si el grup ho necessita, també puc fer-ho en castellà.</p></div>
+        <div><h3>En quin idioma?</h3><p>En català, castellà o anglès. Indica el que prefereixis al formulari; cada grup es fa en un sol idioma.</p></div>
+        <div><h3>Es poden fer en línia?</h3><p>Sí. Els mateixos tallers, amb el mateix preu i en grups de {wd["minParticipants"]} a {wd["capacity"]} persones, per videotrucada. Amb la confirmació rebràs l'enllaç.</p></div>
       </div>
     </div>
   </section>
@@ -720,6 +745,10 @@ var WORKSHOPS = {js({w["slug"]: {"name": w["name"], "price": w["priceEur"], "min
 var STATIC_SESSIONS = {js(d["sessions"])};
 {COMMON_JS}
 var SESSIONS = [];
+var MODE = {{ presencial: 'Presencial a {esc(wd["town"])}', online: 'En línia' }};
+var LANG = {js(wd["languages"])};
+function radio(n) {{ var r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ''; }}
+function setRadio(n, v) {{ var r = document.querySelector('input[name="' + n + '"][value="' + v + '"]'); if (r) r.checked = true; }}
 var fmt = new Intl.DateTimeFormat('ca-ES', {{ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }});
 function hrs(m) {{ var h = m / 60; return (h % 1 ? String(h).replace('.', ',') : h) + ' h'; }}
 function renderDates() {{
@@ -729,7 +758,7 @@ function renderDates() {{
   open.forEach(function (s) {{
     var li = document.createElement('li'); li.className = 'date';
     var a = document.createElement('div'); var b = document.createElement('b'); b.textContent = WORKSHOPS[s.workshop_slug].name;
-    var sp = document.createElement('span'); sp.textContent = fmt.format(new Date(s.starts_at)) + ' · ' + hrs(s.duration_min) + ' · ' + Math.round(s.price_cents / 100) + ' €';
+    var sp = document.createElement('span'); sp.textContent = fmt.format(new Date(s.starts_at)) + ' · ' + hrs(s.duration_min) + ' · ' + Math.round(s.price_cents / 100) + ' € · ' + (MODE[s.mode] || MODE.presencial) + ' · ' + (LANG[s.language] || LANG.ca);
     a.appendChild(b); a.appendChild(sp);
     var left = document.createElement('span'); left.className = 'left';
     if (s.places_left == null) left.textContent = 'Màxim ' + s.capacity + ' places';
@@ -737,7 +766,7 @@ function renderDates() {{
     else {{ left.textContent = s.places_left === 1 ? 'Queda 1 plaça' : 'Queden ' + s.places_left + ' places'; if (s.places_left <= 2) left.className += ' low'; }}
     var go = document.createElement('a'); go.className = 'btn line'; go.href = '#reserva'; go.textContent = 'Reserva';
     if (s.places_left != null && s.places_left <= 0) go.hidden = true;
-    go.addEventListener('click', function () {{ $('b-ws').value = s.workshop_slug; fillDates(); $('b-date').value = s.id; }});
+    go.addEventListener('click', function () {{ $('b-ws').value = s.workshop_slug; setRadio('b-mode', s.mode || 'presencial'); setRadio('b-lang', s.language || 'ca'); fillDates(); $('b-date').value = s.id; }});
     li.appendChild(a); li.appendChild(left); li.appendChild(go); list.appendChild(li);
   }});
   fillDates();
@@ -746,20 +775,22 @@ function fillDates() {{
   var sel = $('b-date'), ws = $('b-ws').value, keep = sel.value;
   while (sel.options.length > 1) sel.remove(1);
   SESSIONS.forEach(function (s) {{
-    if (s.workshop_slug !== ws || (s.places_left != null && s.places_left <= 0)) return;
-    var o = document.createElement('option'); o.value = s.id; o.textContent = fmt.format(new Date(s.starts_at));
+    if (s.workshop_slug !== ws || (s.mode || 'presencial') !== radio('b-mode') || (s.places_left != null && s.places_left <= 0)) return;
+    var o = document.createElement('option'); o.value = s.id; o.textContent = fmt.format(new Date(s.starts_at)) + ' · ' + (LANG[s.language] || LANG.ca);
     sel.appendChild(o);
   }});
   sel.value = keep; if (sel.value !== keep) sel.value = '';
 }}
 $('b-ws').addEventListener('change', fillDates);
+document.querySelectorAll('input[name="b-mode"]').forEach(function (r) {{ r.addEventListener('change', fillDates); }});
+$('b-date').addEventListener('change', function () {{ var s = SESSIONS.filter(function (x) {{ return x.id === $('b-date').value; }})[0]; if (s) setRadio('b-lang', s.language || 'ca'); }});
 document.querySelectorAll('[data-ws]').forEach(function (a) {{
   a.addEventListener('click', function () {{ $('b-ws').value = a.dataset.ws; fillDates(); }});
 }});
 if (LIVE) {{
   api('/rest/v1/rpc/ia_public_sessions', {{}}).then(function (rows) {{ SESSIONS = rows || []; renderDates(); }}).catch(function () {{ renderDates(); }});
 }} else {{
-  SESSIONS = STATIC_SESSIONS.map(function (s, i) {{ var w = WORKSHOPS[s.workshop] || {{}}; return {{ id: 'static-' + i, workshop_slug: s.workshop, starts_at: s.startsAt, duration_min: w.min, price_cents: (s.priceEur || w.price) * 100, capacity: {wd["capacity"]}, places_left: null }}; }})
+  SESSIONS = STATIC_SESSIONS.map(function (s, i) {{ var w = WORKSHOPS[s.workshop] || {{}}; return {{ id: 'static-' + i, workshop_slug: s.workshop, mode: s.mode || 'presencial', language: s.language || 'ca', starts_at: s.startsAt, duration_min: w.min, price_cents: (s.priceEur || w.price) * 100, capacity: {wd["capacity"]}, places_left: null }}; }})
     .filter(function (s) {{ return new Date(s.starts_at) > new Date(); }});
   renderDates();
 }}
@@ -777,7 +808,9 @@ if (q) {{
 $('book').addEventListener('submit', function (e) {{
   e.preventDefault();
   var err = $('b-err'); err.hidden = true;
-  var f = {{ ws: val('b-ws'), date: val('b-date'), name: val('b-name'), email: val('b-email'), phone: val('b-phone'), activity: val('b-activity'), comments: val('b-comments') }};
+  var WHEN = {{ matins: 'matins entre setmana', tardes: 'tardes entre setmana', caps_de_setmana: 'caps de setmana' }};
+  var when_ = Array.prototype.map.call(document.querySelectorAll('input[name="b-when"]:checked'), function (c) {{ return c.value; }});
+  var f = {{ mode: radio('b-mode'), lang: radio('b-lang'), ws: val('b-ws'), date: val('b-date'), name: val('b-name'), email: val('b-email'), phone: val('b-phone'), activity: val('b-activity'), comments: val('b-comments') }};
   if (!f.ws) return fail(err, 'Tria un taller.', 'b-ws');
   if (f.name.length < 2) return fail(err, 'Necessito el teu nom i cognoms.', 'b-name');
   if (!okEmail(f.email)) return fail(err, 'Revisa el correu electrònic.', 'b-email');
@@ -789,13 +822,13 @@ $('book').addEventListener('submit', function (e) {{
   var when = s ? fmt.format(new Date(s.starts_at)) : 'quan hi hagi data';
   if (!LIVE) {{
     var text = 'Hola Ariadna,\\n\\nVull reservar plaça al taller «' + w.name + '» (' + when + ').\\n\\nNom: ' + f.name + '\\nCorreu: ' + f.email +
-      (f.phone ? '\\nTelèfon: ' + f.phone : '') + '\\nActivitat: ' + f.activity + (f.comments ? '\\n\\nComentaris: ' + f.comments : '') +
+      (f.phone ? '\\nTelèfon: ' + f.phone : '') + '\\nActivitat: ' + f.activity + '\\nModalitat: ' + MODE[f.mode] + '\\nIdioma preferit: ' + LANG[f.lang] + (when_.length ? '\\nHorari preferit: ' + when_.map(function (w) {{ return WHEN[w]; }}).join(', ') : '') + (f.comments ? '\\n\\nComentaris: ' + f.comments : '') +
       '\\n\\nHe llegit i accepto la política de privacitat.';
     mailBox(box, 'Reserva taller: ' + w.name, text, 'Gairebé fet.');
     return show($('book'), box);
   }}
   var btn = $('b-go'); btn.disabled = true;
-  api('/rest/v1/rpc/ia_book', {{ p_session: s ? s.id : null, p_workshop: f.ws, p_name: f.name, p_email: f.email, p_phone: f.phone || null, p_activity: f.activity, p_comments: f.comments || null, p_privacy: true }})
+  api('/rest/v1/rpc/ia_book', {{ p_session: s ? s.id : null, p_workshop: f.ws, p_name: f.name, p_email: f.email, p_phone: f.phone || null, p_activity: f.activity, p_comments: f.comments || null, p_schedule: when_, p_mode: f.mode, p_language: f.lang, p_privacy: true }})
     .then(function (r) {{
       if (r.status === 'pending_payment') {{
         return api('/functions/v1/ia-checkout', {{ booking_id: r.id, token: r.token }}).then(function (c) {{ location.href = c.url; }});
@@ -832,7 +865,7 @@ def main():
         tpl = f.read()
     admin_cfg = {"supabaseUrl": d["backend"]["supabaseUrl"], "supabaseAnonKey": d["backend"]["supabaseAnonKey"],
                  "workshops": {w["slug"]: {"name": w["name"], "price": w["priceEur"], "min": w["durationMin"]} for w in d["workshops"]},
-                 "capacity": d["workshopDefaults"]["capacity"], "minParticipants": d["workshopDefaults"]["minParticipants"]}
+                 "capacity": d["workshopDefaults"]["capacity"], "languages": d["workshopDefaults"]["languages"], "location": d["workshopDefaults"]["address"] + ", " + d["workshopDefaults"]["town"], "minParticipants": d["workshopDefaults"]["minParticipants"]}
     out["tallers-ia/admin/index.html"] = tpl.replace("/*CONFIG*/null", js(admin_cfg))
     for rel, content in out.items():
         p = os.path.join(ROOT, rel)

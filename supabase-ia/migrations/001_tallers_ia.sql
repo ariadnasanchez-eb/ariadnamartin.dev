@@ -45,6 +45,8 @@ create table if not exists public.ia_sessions (
   price_cents int not null check (price_cents >= 0),
   capacity int not null default 6 check (capacity between 1 and 6),
   min_participants int not null default 4 check (min_participants between 1 and 6),
+  mode text not null default 'presencial' check (mode in ('presencial', 'online')),
+  language text not null default 'ca' check (language in ('ca', 'es', 'en')),
   location text check (char_length(location) <= 300),
   status text not null default 'draft' check (status in ('draft', 'open', 'confirmed', 'cancelled', 'done')),
   created_at timestamptz not null default now(),
@@ -67,6 +69,10 @@ create table if not exists public.ia_bookings (
   phone text check (char_length(phone) <= 40),
   activity text not null check (char_length(activity) between 1 and 200),
   comments text check (char_length(comments) <= 2000),
+  -- Preferència d'horari: matins, tardes, caps_de_setmana (per decidir quan programar tallers)
+  mode text not null default 'presencial' check (mode in ('presencial', 'online')),
+  language text not null default 'ca' check (language in ('ca', 'es', 'en')),
+  schedule_pref text[] not null default '{}' check (schedule_pref <@ array['matins', 'tardes', 'caps_de_setmana']::text[]),
   privacy_accepted_at timestamptz not null,
   status text not null check (status in ('waitlist', 'requested', 'pending_payment', 'confirmed', 'payment_failed', 'expired', 'cancelled', 'refunded')),
   payment_status text not null default 'none' check (payment_status in ('none', 'pending', 'paid', 'failed', 'refunded', 'manual')),
@@ -154,10 +160,10 @@ revoke all on function public.ia_taken(uuid) from public, anon, authenticated;
 -- Funcions públiques ------------------------------------------------------------
 -- Dates obertes i places lliures. Cap dada personal ni el lloc exacte.
 create or replace function public.ia_public_sessions()
-returns table (id uuid, workshop_slug text, workshop_name text, starts_at timestamptz, duration_min int,
+returns table (id uuid, workshop_slug text, workshop_name text, mode text, language text, starts_at timestamptz, duration_min int,
                price_cents int, capacity int, min_participants int, places_left int, status text)
 language sql stable security definer set search_path = public as $$
-  select s.id, s.workshop_slug, s.workshop_name, s.starts_at, s.duration_min, s.price_cents, s.capacity,
+  select s.id, s.workshop_slug, s.workshop_name, s.mode, s.language, s.starts_at, s.duration_min, s.price_cents, s.capacity,
          s.min_participants, greatest(s.capacity - public.ia_taken(s.id), 0), s.status
   from public.ia_sessions s
   where s.status in ('open', 'confirmed') and s.starts_at > now()
@@ -166,7 +172,7 @@ $$;
 
 create or replace function public.ia_book(
   p_session uuid, p_workshop text, p_name text, p_email text, p_phone text,
-  p_activity text, p_comments text, p_privacy boolean
+  p_activity text, p_comments text, p_schedule text[], p_mode text, p_language text, p_privacy boolean
 ) returns json
 language plpgsql security definer set search_path = public as $$
 declare
@@ -178,16 +184,17 @@ begin
   select value into mode from public.ia_settings where key = 'payments';
 
   if p_session is null then
-    insert into public.ia_bookings (workshop_slug, full_name, email, phone, activity, comments, privacy_accepted_at, status)
-    values (p_workshop, trim(p_name), lower(trim(p_email)), nullif(trim(p_phone), ''), trim(p_activity), nullif(trim(p_comments), ''), now(), 'waitlist')
+    insert into public.ia_bookings (workshop_slug, full_name, email, phone, activity, comments, schedule_pref, mode, language, privacy_accepted_at, status)
+    values (p_workshop, trim(p_name), lower(trim(p_email)), nullif(trim(p_phone), ''), trim(p_activity), nullif(trim(p_comments), ''), coalesce(p_schedule, '{}'),
+            coalesce(p_mode, 'presencial'), coalesce(p_language, 'ca'), now(), 'waitlist')
     returning * into b;
   else
     select * into s from public.ia_sessions where id = p_session for update;
     if not found or s.status not in ('open', 'confirmed') or s.starts_at <= now() then raise exception 'closed'; end if;
     if public.ia_taken(s.id) >= s.capacity then raise exception 'full'; end if;
-    insert into public.ia_bookings (session_id, workshop_slug, full_name, email, phone, activity, comments, privacy_accepted_at,
+    insert into public.ia_bookings (session_id, workshop_slug, full_name, email, phone, activity, comments, schedule_pref, mode, language, privacy_accepted_at,
                                     status, payment_status, amount_cents, hold_expires_at)
-    values (s.id, s.workshop_slug, trim(p_name), lower(trim(p_email)), nullif(trim(p_phone), ''), trim(p_activity), nullif(trim(p_comments), ''), now(),
+    values (s.id, s.workshop_slug, trim(p_name), lower(trim(p_email)), nullif(trim(p_phone), ''), trim(p_activity), nullif(trim(p_comments), ''), coalesce(p_schedule, '{}'), s.mode, coalesce(p_language, s.language), now(),
             case when mode = 'test' then 'pending_payment' else 'requested' end,
             case when mode = 'test' then 'pending' else 'none' end,
             s.price_cents,
@@ -232,11 +239,11 @@ begin
   update public.ia_settings set value = p_mode where key = 'payments';
 end; $$;
 
-revoke all on function public.ia_public_sessions(), public.ia_book(uuid, text, text, text, text, text, text, boolean),
+revoke all on function public.ia_public_sessions(), public.ia_book(uuid, text, text, text, text, text, text, text[], text, text, boolean),
   public.ia_lead(text, text, text, text, text, text, text, boolean), public.ia_admin_cancel_session(uuid),
   public.ia_admin_set_payments(text), public.ia_is_admin() from public;
 grant execute on function public.ia_public_sessions() to anon, authenticated;
-grant execute on function public.ia_book(uuid, text, text, text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.ia_book(uuid, text, text, text, text, text, text, text[], text, text, boolean) to anon, authenticated;
 grant execute on function public.ia_lead(text, text, text, text, text, text, text, boolean) to anon, authenticated;
 grant execute on function public.ia_is_admin() to authenticated;
 grant execute on function public.ia_admin_cancel_session(uuid), public.ia_admin_set_payments(text) to authenticated;

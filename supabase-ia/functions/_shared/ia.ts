@@ -51,7 +51,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
 }
 
 type Booking = { id: string; full_name: string; email: string; status: string; workshop_slug: string; amount_cents: number | null };
-type Session = { workshop_name: string; starts_at: string; location: string | null } | null;
+type Session = { workshop_name: string; starts_at: string; location: string | null; mode?: string } | null;
 
 export function participantEmail(b: Booking, s: Session) {
   const name = s?.workshop_name ?? b.workshop_slug;
@@ -60,8 +60,10 @@ export function participantEmail(b: Booking, s: Session) {
     return {
       subject: `Plaça confirmada: ${name}`,
       text: `Hola ${first},\n\nLa teva plaça al taller «${name}» (${when(s?.starts_at)}) està confirmada.` +
-        (s?.location ? `\n\nLloc: ${s.location}` : `\n\nT'enviaré l'adreça de la sala abans del taller.`) +
-        `\n\nPorta el teu portàtil carregat. Si tens qualsevol dubte, respon aquest correu.\n\nFins aviat,\nAriadna Martín\n${SITE}/tallers-ia/`,
+        (s?.mode === "online"
+          ? (s?.location ? `\n\nEs fa en línia. Enllaç: ${s.location}` : `\n\nEs fa en línia: t'enviaré l'enllaç de la videotrucada abans del taller.`)
+          : (s?.location ? `\n\nLloc: ${s.location}` : `\n\nT'enviaré l'adreça de la sala abans del taller.`)) +
+        `\n\nTingues el portàtil carregat. Si tens qualsevol dubte, respon aquest correu.\n\nFins aviat,\nAriadna Martín\n${SITE}/tallers-ia/`,
     };
   }
   if (b.status === "waitlist") {

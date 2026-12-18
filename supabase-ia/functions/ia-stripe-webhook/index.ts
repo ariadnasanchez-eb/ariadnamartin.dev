@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
 async function confirm(db: any, bookingId: string | undefined, checkoutId: string, intent: string, amount: number | null) {
   if (!bookingId) return;
   const { data: b } = await db.from("ia_bookings")
-    .select("*, session:ia_sessions(workshop_name, starts_at, location)").eq("id", bookingId).single();
+    .select("*, session:ia_sessions(workshop_name, starts_at, location, mode)").eq("id", bookingId).single();
   if (!b) return;
   if (b.amount_cents !== amount) console.warn("amount mismatch", bookingId, b.amount_cents, amount);
   // Confirmem encara que la retenció hagi caducat: la persona ha pagat. Si això passa de la capacitat, l'admin ho veurà.
