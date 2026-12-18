@@ -123,5 +123,24 @@
     <nav aria-label="Kidoweek"><a href="/legal.html">Privacitat i avís legal</a><a href="mailto:hello@ariadnamartin.dev">Contacte</a><span class="lang"><a href="/kidoweek/" hreflang="es" lang="es">ES</a><a href="/kidoweek/ca/" hreflang="ca" lang="ca" aria-current="page">CA</a><a href="/kidoweek/en/" hreflang="en" lang="en">EN</a></span></nav>
   </div>
 </footer>
+<script>
+(function () {
+  if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+  var url = 'https://danhifjfdvuykmbluvze.supabase.co/rest/v1/rpc/registrar_visita';
+  var key = 'sb_publishable_PqMkn75lqENeP363CRafZg_xNXtckdA';
+  var origen = '';
+  try { origen = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+  fetch(url, {
+    method: 'POST',
+    keepalive: true,
+    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ruta: location.pathname,
+      idioma: (document.documentElement.lang || '').slice(0, 2),
+      origen: origen
+    })
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
