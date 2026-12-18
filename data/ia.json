@@ -82,7 +82,9 @@
   "workshopDefaults": {
     "capacity": 6,
     "minParticipants": 4,
-    "language": "Català"
+    "language": "Català",
+    "town": "Peralada",
+    "address": "Tints, 4"
   },
 
   "workshops": [

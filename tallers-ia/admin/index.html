@@ -127,7 +127,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 </main>
 
 <script>
-var CFG = {"supabaseUrl": "", "supabaseAnonKey": "", "workshops": {"chatgpt-autonoms": {"name": "ChatGPT per a autònoms", "price": 39, "min": 120}, "ia-organitzar-negoci": {"name": "IA per organitzar el teu negoci", "price": 45, "min": 120}, "assistents-ia": {"name": "Crea els teus assistents d'IA", "price": 55, "min": 150}, "automatitza-tasques": {"name": "Automatitza tasques amb IA", "price": 69, "min": 180}}, "capacity": 6, "minParticipants": 4};
+var CFG = {"supabaseUrl": "", "supabaseAnonKey": "", "workshops": {"chatgpt-autonoms": {"name": "ChatGPT per a autònoms", "price": 39, "min": 120}, "ia-organitzar-negoci": {"name": "IA per organitzar el teu negoci", "price": 45, "min": 120}, "assistents-ia": {"name": "Crea els teus assistents d'IA", "price": 55, "min": 150}, "automatitza-tasques": {"name": "Automatitza tasques amb IA", "price": 69, "min": 180}}, "capacity": 6, "location": "Tints, 4, Peralada", "minParticipants": 4};
 var TOKEN = null, SESS = [], BOOK = [], LEADS = [], EDIT = null;
 function $(id) { return document.getElementById(id); }
 function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -162,7 +162,7 @@ document.querySelectorAll('[data-tab]').forEach(function (b) {
 Object.keys(CFG.workshops).forEach(function (k) { var o = el('option', CFG.workshops[k].name); o.value = k; $('s-ws').appendChild(o); });
 function resetForm() {
   EDIT = null; $('s-title').textContent = 'Nova data de taller'; $('s-form').reset();
-  $('s-cap').value = CFG.capacity; $('s-min').value = CFG.minParticipants; wsDefaults();
+  $('s-cap').value = CFG.capacity; $('s-min').value = CFG.minParticipants; $('s-loc').value = CFG.location || ''; wsDefaults();
 }
 function wsDefaults() { var w = CFG.workshops[$('s-ws').value]; if (w && !EDIT) { $('s-dur').value = w.min; $('s-price').value = w.price; } }
 $('s-ws').addEventListener('change', wsDefaults);

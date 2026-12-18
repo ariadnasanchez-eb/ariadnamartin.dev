@@ -474,7 +474,7 @@ def page_consulting(d):
     <div class="in">
       <div>
         <h2 id="tl-t">Prefereixes aprendre en grup?</h2>
-        <p>Tallers presencials d'IA a l'Alt Empordà, en grups de 4 a 6 persones, en català i amb el teu portàtil.</p>
+        <p>Tallers presencials d'IA a {esc(d["workshopDefaults"]["town"])} (Alt Empordà), en grups de 4 a 6 persones, en català i amb el teu portàtil.</p>
       </div>
       <a class="btn dark" href="/tallers-ia/">Mira els tallers {ARROW}</a>
     </div>
@@ -592,8 +592,8 @@ def page_workshops(d):
     cfg = {**d["backend"], "email": d["contactEmail"]}
     wd = d["workshopDefaults"]
     ws = d["workshops"]
-    title = "Tallers d'IA presencials a l'Alt Empordà · Ariadna Martín"
-    desc = f"Tallers pràctics d'intel·ligència artificial i ChatGPT per a autònoms a l'Alt Empordà (Girona): grups de {wd['minParticipants']} a {wd['capacity']} persones, presencials, en català i amb exercicis reals."
+    title = f"Tallers d'IA presencials a {wd['town']} (Alt Empordà) · Ariadna Martín"
+    desc = f"Tallers pràctics d'intel·ligència artificial i ChatGPT per a autònoms a {wd['town']}, Alt Empordà (Girona): grups de {wd['minParticipants']} a {wd['capacity']} persones, presencials, en català i amb exercicis reals."
     jsonld = {
         "@context": "https://schema.org", "@type": "ItemList", "name": "Tallers d'IA presencials a l'Alt Empordà",
         "itemListElement": [
@@ -601,6 +601,7 @@ def page_workshops(d):
                 "@type": "Course", "name": w["name"], "description": w["summary"], "inLanguage": "ca",
                 "url": f"{SITE}/tallers-ia/#taller-{w['slug']}",
                 "provider": {"@type": "Person", "name": "Ariadna Martín Sánchez", "url": SITE + "/"},
+                "location": {"@type": "Place", "name": "Sala polivalent", "address": {"@type": "PostalAddress", "streetAddress": wd["address"], "addressLocality": wd["town"], "addressRegion": "Girona", "addressCountry": "ES"}},
                 "offers": {"@type": "Offer", "category": "Paid", "price": str(w["priceEur"]), "priceCurrency": "EUR"}}}
             for i, w in enumerate(ws)
         ],
@@ -610,7 +611,7 @@ def page_workshops(d):
         cont = "".join(f"<li>{esc(c)}</li>" for c in w["content"])
         cards.append(
             f'<li class="w" id="taller-{esc(w["slug"])}"><div class="meta"><span class="{TINTS[i % 5]}">{hours(w["durationMin"])}</span>'
-            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">Presencial · {esc(wd["language"])}</span></div>'
+            f'<span class="{TINTS[(i + 1) % 5]}">{wd["minParticipants"]}–{wd["capacity"]} persones</span><span class="a5">{esc(wd["town"])} · {esc(wd["language"])}</span></div>'
             f'<h3>{esc(w["name"])}</h3><p>{esc(w["summary"])}</p><ul>{cont}</ul>'
             f'<div class="foot"><span class="price">{w["priceEur"]} € <small>per persona · preu inicial</small></span>'
             f'<a class="btn dark" href="#reserva" data-ws="{esc(w["slug"])}">Reserva plaça</a></div></li>'
@@ -629,10 +630,10 @@ def page_workshops(d):
   <section class="hello">
     <div class="in">
       <div>
-        <p class="hi">Tallers presencials d'IA · Alt Empordà</p>
+        <p class="hi">Tallers presencials d'IA · {esc(wd["town"])}, Alt Empordà</p>
         <h1>Aprèn IA en grups reduïts, <b>amb exemples reals i atenció personalitzada.</b></h1>
-        <div class="body"><p>Tallers pràctics de 2 a 3 hores en una sala polivalent de l'Alt Empordà. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
-        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>Presencial</li><li>En català</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
+        <div class="body"><p>Tallers pràctics de 2 a 3 hores en una sala polivalent de {esc(wd["town"])}, a l'Alt Empordà. Vens amb el teu portàtil, treballem amb casos del teu negoci i marxes amb eines que ja funcionen.</p></div>
+        <ul class="chips"><li>Grups de {wd["minParticipants"]} a {wd["capacity"]} persones</li><li>Presencial a {esc(wd["town"])}</li><li>En català</li><li>Exercicis pràctics</li><li>Porta el teu portàtil</li></ul>
         <div class="actions">
           <a class="btn" href="#tallers">Mira els tallers {ARROW}</a>
           <a class="btn ghost" href="#dates">Properes dates</a>
@@ -672,7 +673,8 @@ def page_workshops(d):
     <div class="in">
       <div>
         <h2 id="rs-t">Reserva la teva plaça.</h2>
-        <p class="lead">Omple el formulari i et confirmaré la plaça per correu. L'adreça exacta de la sala i el que cal portar t'arriben amb la confirmació.</p>
+        <p class="lead">Omple el formulari i et confirmaré la plaça per correu, amb tot el que cal portar.</p>
+        <p class="alt"><b>On:</b> {esc(wd["address"])}, {esc(wd["town"])} (Alt Empordà).</p>
         <p class="alt">Dubtes? Escriu a <a href="mailto:{esc(d["contactEmail"])}">{esc(d["contactEmail"])}</a>.</p>
       </div>
       <div class="panel">
@@ -705,7 +707,7 @@ def page_workshops(d):
       <div class="qa">
         <div><h3>Què he de portar?</h3><p>El teu portàtil carregat. Amb la confirmació t'explico si cal crear algun compte gratuït abans del taller.</p></div>
         <div><h3>Cal tenir experiència?</h3><p>No. Els tallers parteixen de zero i adapto els exercicis al nivell del grup.</p></div>
-        <div><h3>On es fan?</h3><p>En una sala polivalent de l'Alt Empordà. T'envio l'adreça exacta en confirmar la plaça.</p></div>
+        <div><h3>On es fan?</h3><p>En una sala polivalent a {esc(wd["address"])}, {esc(wd["town"])} (Alt Empordà). Amb la confirmació t'envio com arribar-hi.</p></div>
         <div><h3>I si no es forma el grup?</h3><p>Si no arribem a {wd["minParticipants"]} persones, t'avisaré amb antelació i podràs canviar de data o anul·lar la reserva sense cost.</p></div>
         <div><h3>Ho podeu fer per al meu equip?</h3><p>Sí. Preparo formacions privades per a empreses i equips, adaptades a la vostra feina. <a href="/consultoria-ia/#contacte">Demana una proposta</a>.</p></div>
         <div><h3>En quin idioma?</h3><p>En català. Si el grup ho necessita, també puc fer-ho en castellà.</p></div>
@@ -832,7 +834,7 @@ def main():
         tpl = f.read()
     admin_cfg = {"supabaseUrl": d["backend"]["supabaseUrl"], "supabaseAnonKey": d["backend"]["supabaseAnonKey"],
                  "workshops": {w["slug"]: {"name": w["name"], "price": w["priceEur"], "min": w["durationMin"]} for w in d["workshops"]},
-                 "capacity": d["workshopDefaults"]["capacity"], "minParticipants": d["workshopDefaults"]["minParticipants"]}
+                 "capacity": d["workshopDefaults"]["capacity"], "location": d["workshopDefaults"]["address"] + ", " + d["workshopDefaults"]["town"], "minParticipants": d["workshopDefaults"]["minParticipants"]}
     out["tallers-ia/admin/index.html"] = tpl.replace("/*CONFIG*/null", js(admin_cfg))
     for rel, content in out.items():
         p = os.path.join(ROOT, rel)

@@ -162,7 +162,7 @@ document.querySelectorAll('[data-tab]').forEach(function (b) {
 Object.keys(CFG.workshops).forEach(function (k) { var o = el('option', CFG.workshops[k].name); o.value = k; $('s-ws').appendChild(o); });
 function resetForm() {
   EDIT = null; $('s-title').textContent = 'Nova data de taller'; $('s-form').reset();
-  $('s-cap').value = CFG.capacity; $('s-min').value = CFG.minParticipants; wsDefaults();
+  $('s-cap').value = CFG.capacity; $('s-min').value = CFG.minParticipants; $('s-loc').value = CFG.location || ''; wsDefaults();
 }
 function wsDefaults() { var w = CFG.workshops[$('s-ws').value]; if (w && !EDIT) { $('s-dur').value = w.min; $('s-price').value = w.price; } }
 $('s-ws').addEventListener('change', wsDefaults);
