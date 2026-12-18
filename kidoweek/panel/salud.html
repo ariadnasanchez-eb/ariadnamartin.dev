@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<!-- Copia de kidoweek/dashboard/salud.html (repo ariadnasanchez-eb/kidoweek). Cambiar allí y copiar aquí. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kidoweek · Salud</title>
+<!--
+  Dashboard de salud de Kidoweek: si cada pieza de la arquitectura está viva. Ver docs/salud.md.
+  - Sin librerías ni CDNs, como el de métricas. Mismo inicio de sesión y mismo permiso
+    (analitica.admins con el correo confirmado).
+  - Tres fuentes: lo que comprueba el navegador (Supabase Auth, Storage, API), la función
+    SQL salud_dashboard() (tareas programadas, Gmail, IA, correos de cuentas, app) y la
+    Edge Function "salud" (web, funciones, Claude, Google y páginas de estado de proveedores).
+  - Se refresca solo cada minuto. Claude solo se prueba al abrir y con "Comprobar ahora".
+  - Con ?demo, o si no hay servidor configurado, muestra datos de ejemplo.
+-->
+<script>
+  window.KIDOWEEK = {
+    supabaseUrl: 'https://danhifjfdvuykmbluvze.supabase.co',
+    supabaseAnonKey: 'sb_publishable_PqMkn75lqENeP363CRafZg_xNXtckdA',
+  };
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #F6F4F1;
+    --surface-1: #ffffff;
+    --text-primary: #2C2130;
+    --text-secondary: #6b6270;
+    --grid: #ebe7e1;
+    --axis: #cfc8bf;
+    --brand: #2E5D6E;
+    --ok: #0a7a2f;      --ok-bg: #e3f4e8;
+    --aviso: #8a5a00;   --aviso-bg: #fff1cc;
+    --fallo: #b3261e;   --fallo-bg: #fde3e0;
+    --gris: #6b6270;    --gris-bg: #eeebe7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #141216;
+      --surface-1: #1f1b22;
+      --text-primary: #efeaf1;
+      --text-secondary: #a79fac;
+      --grid: #2e2933;
+      --axis: #4a4350;
+      --brand: #8DBAAE;
+      --ok: #4cc26b;      --ok-bg: #173322;
+      --aviso: #f2c14e;   --aviso-bg: #3a3014;
+      --fallo: #ff8a80;   --fallo-bg: #42201d;
+      --gris: #a79fac;    --gris-bg: #2a252e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 20px 24px 8px; max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0; }
+  h1 span { color: var(--brand); }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  a { color: var(--brand); }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 24px 40px; }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .btn { border: 1px solid var(--axis); background: var(--surface-1); color: var(--text-primary); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; min-height: 32px; }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  button.link { background: none; border: 0; color: var(--text-secondary); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
+  .banner { background: var(--aviso-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0 16px; font-size: 14px; }
+
+  .resumen { display: flex; align-items: center; gap: 14px; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
+  .resumen .icono { font-size: 28px; line-height: 1; }
+  .resumen .t { font-size: 20px; font-weight: 650; }
+  .resumen .d { color: var(--text-secondary); font-size: 13px; }
+  .resumen.ok { background: var(--ok-bg); } .resumen.aviso { background: var(--aviso-bg); } .resumen.fallo { background: var(--fallo-bg); } .resumen.gris { background: var(--gris-bg); }
+
+  /* Esquema de la arquitectura */
+  .arq { background: var(--surface-1); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .flujo { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; gap: 10px; align-items: center; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .flecha { color: var(--axis); font-size: 22px; text-align: center; }
+  .nodo { border: 2px solid var(--gris); background: var(--gris-bg); border-radius: 12px; padding: 8px 12px; font-size: 13px; cursor: pointer; text-align: left; color: var(--text-primary); font-family: inherit; width: 100%; }
+  .nodo b { display: block; font-size: 14px; }
+  .nodo small { color: var(--text-secondary); }
+  .nodo.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .nodo.aviso { border-color: var(--aviso); background: var(--aviso-bg); }
+  .nodo.fallo { border-color: var(--fallo); background: var(--fallo-bg); }
+  .caja { border: 1px dashed var(--axis); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .caja > .tit { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+  @media (max-width: 760px) {
+    .flujo { grid-template-columns: 1fr; }
+    .flecha { transform: rotate(90deg); }
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: var(--surface-1); border-radius: 14px; padding: 16px; min-width: 0; scroll-margin-top: 12px; }
+  .card h2 { display: flex; align-items: center; gap: 8px; }
+  .fila { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--grid); align-items: start; }
+  .fila:first-of-type { border-top: 0; }
+  .fila .n { font-weight: 600; font-size: 14px; }
+  .fila .det { grid-column: 2 / 4; color: var(--text-secondary); font-size: 13px; }
+  .fila .ms { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; }
+  .chip.ok { background: var(--ok); } .chip.aviso { background: var(--aviso); } .chip.fallo { background: var(--fallo); } .chip.pendiente, .chip.desconocido { background: var(--gris); }
+  @media (prefers-color-scheme: dark) { .chip { color: #141216; } }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-secondary); font-size: 12px; margin-top: 10px; }
+  .leyenda span { display: inline-flex; gap: 6px; align-items: center; }
+
+  #login { max-width: 380px; margin: 60px auto; background: var(--surface-1); padding: 24px; border-radius: 16px; }
+  #login input { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--axis); border-radius: 10px; background: var(--surface-0); color: var(--text-primary); margin: 8px 0 12px; }
+  #login button.primary { width: 100%; padding: 10px; border: 0; border-radius: 999px; background: var(--brand); color: var(--surface-1); font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+  .err { color: #c0392b; font-size: 13px; min-height: 1em; }
+  footer { color: var(--text-secondary); font-size: 12px; text-align: center; padding: 0 24px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kidoweek <span>· salud</span></h1>
+  <div class="controls" id="controls" hidden>
+    <span id="hora" aria-live="polite"></span>
+    <button class="btn" id="ahora">Comprobar ahora</button>
+    <a href="./">Métricas</a>
+    <button class="link" id="salir">Salir</button>
+  </div>
+</header>
+
+<div id="login" hidden>
+  <h2>Entrar</h2>
+  <p class="sub">Panel privado. Usa tu cuenta de Kidoweek.</p>
+  <form id="f-login">
+    <label for="email">Correo</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="pass">Contraseña</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button class="primary">Entrar</button>
+  </form>
+  <p class="err" id="login-err" role="alert"></p>
+</div>
+
+<main id="app" hidden>
+  <div class="banner" id="demo" hidden>Datos de ejemplo. Quita <code>?demo</code> de la dirección para ver el estado real.</div>
+  <div class="resumen gris" id="resumen" role="status"><span class="icono">…</span><div><div class="t">Comprobando…</div><div class="d"></div></div></div>
+
+  <section class="arq" aria-label="Esquema de la arquitectura">
+    <h2>Arquitectura</h2>
+    <p class="sub">Cada caja toma el peor estado de sus comprobaciones. Pulsa una para ir al detalle.</p>
+    <div class="flujo">
+      <div class="col">
+        <button class="nodo" data-grupos="app" data-ir="g-app"><b>App del iPhone</b><small>Expo</small></button>
+        <button class="nodo" data-grupos="web" data-ir="g-web"><b>Web</b><small>ariadnamartin.dev</small></button>
+      </div>
+      <div class="flecha" aria-hidden="true">→</div>
+      <div class="caja">
+        <div class="tit">Supabase · Frankfurt</div>
+        <button class="nodo" data-grupos="supabase" data-ir="g-supabase"><b>Cuentas, API y base de datos</b><small>Auth, Postgres, Storage</small></button>
+        <button class="nodo" data-grupos="funciones" data-ir="g-funciones"><b>Funciones del servidor</b><small>Lector de Gmail, foto del menú</small></button>
+        <button class="nodo" data-grupos="cron" data-ir="g-cron"><b>Tareas programadas</b><small>pg_cron</small></button>
+      </div>
+      <div class="flecha" aria-hidden="true">→</div>
+      <div class="col">
+        <button class="nodo" data-grupos="ia" data-ir="g-ia"><b>Claude</b><small>Amazon Bedrock, perfil UE</small></button>
+        <button class="nodo" data-grupos="gmail" data-ir="g-gmail"><b>Gmail</b><small>Google OAuth</small></button>
+        <button class="nodo" data-grupos="correo" data-ir="g-correo"><b>Correo de cuentas</b><small>Brevo SMTP</small></button>
+      </div>
+    </div>
+    <div class="leyenda" aria-hidden="true">
+      <span><i class="chip ok">✓</i> Bien</span>
+      <span><i class="chip aviso">!</i> Aviso</span>
+      <span><i class="chip fallo">✕</i> Fallo</span>
+      <span><i class="chip pendiente">–</i> Pendiente de montar o sin datos</span>
+    </div>
+  </section>
+
+  <div class="grid" id="grupos"></div>
+</main>
+<footer>Kidoweek · panel privado</footer>
+
+<script>
+(() => {
+  const cfg = window.KIDOWEEK || {};
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.has('demo') || !cfg.supabaseUrl || !cfg.supabaseAnonKey;
+  const $ = (id) => document.getElementById(id);
+  const TOKEN_KEY = 'kidoweek-dashboard-token';  // la misma sesión que el panel de métricas
+  const CADA_MS = 60_000;
+
+  const GRUPOS = [
+    ['supabase', 'Supabase (Frankfurt)', 'Cuentas, API, base de datos y ficheros.'],
+    ['funciones', 'Funciones del servidor', 'Edge Functions. "No desplegada" = aún no se ha subido.'],
+    ['cron', 'Tareas programadas', 'pg_cron: borrado de analítica a los 13 meses y del gasto de IA.'],
+    ['ia', 'IA: Claude en Bedrock', 'Llamada mínima a Haiku desde Frankfurt y gasto del mes.'],
+    ['gmail', 'Gmail', 'Credenciales de Google y lector de correos.'],
+    ['correo', 'Correo de cuentas (Brevo)', 'Confirmar cuenta, nueva contraseña, invitaciones.'],
+    ['app', 'App del iPhone', 'Lo que llega de la app (estadísticas de uso).'],
+    ['web', 'Web', 'ariadnamartin.dev: landing, web app y este panel.'],
+    ['proveedores', 'Estado de los proveedores', 'Sus páginas de estado públicas.'],
+  ];
+  const ICONO = { ok: '✓', aviso: '!', fallo: '✕', pendiente: '–', desconocido: '?' };
+  const PESO = { fallo: 4, aviso: 3, desconocido: 2, pendiente: 1, ok: 0 };
+  const peor = (lista) => lista.reduce((a, b) => (PESO[b] > PESO[a] ? b : a), 'ok');
+
+  function el(tag, attrs = {}, text) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function hace(iso) {
+    if (!iso) return 'nunca';
+    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (min < 1) return 'ahora mismo';
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 48) return `hace ${h} h`;
+    return `hace ${Math.round(h / 24)} días`;
+  }
+  const horas = (iso) => (iso ? (Date.now() - new Date(iso).getTime()) / 3.6e6 : Infinity);
+  const usd = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
+
+  // ---------- Comprobaciones desde el navegador ----------
+  async function medir(fn) {
+    const t = performance.now();
+    try { const r = await fn(); return { ...r, ms: Math.round(performance.now() - t) }; }
+    catch (e) { return { estado: 'fallo', detalle: e.name === 'TimeoutError' ? 'Sin respuesta en 8 s' : e.message, ms: Math.round(performance.now() - t) }; }
+  }
+  const conTiempo = () => AbortSignal.timeout(8000);
+
+  async function navegador() {
+    const h = { apikey: cfg.supabaseAnonKey };
+    const [auth, storage] = await Promise.all([
+      medir(async () => {
+        const r = await fetch(cfg.supabaseUrl + '/auth/v1/health', { headers: h, signal: conTiempo() });
+        const d = await r.json().catch(() => ({}));
+        return r.ok ? { estado: 'ok', detalle: d.version ? `GoTrue ${d.version}` : 'Responde' } : { estado: 'fallo', detalle: `HTTP ${r.status}` };
+      }),
+      medir(async () => {
+        const r = await fetch(cfg.supabaseUrl + '/storage/v1/version', { headers: h, signal: conTiempo() });
+        return r.ok ? { estado: 'ok', detalle: `Versión ${(await r.text()).slice(0, 20)}` } : { estado: 'fallo', detalle: `HTTP ${r.status}` };
+      }),
+    ]);
+    return [
+      { id: 'auth', grupo: 'supabase', nombre: 'Cuentas (Auth)', ...auth },
+      { id: 'storage', grupo: 'supabase', nombre: 'Ficheros (Storage)', ...storage },
+    ];
+  }
+
+  /** Si la función "salud" no está, al menos mirar la web (mismo dominio que el panel). */
+  async function webDesdeNavegador() {
+    const urls = [['web-landing', 'Landing', '/kidoweek/'], ['web-app', 'Web app', '/kidoweek/app/'], ['web-panel', 'Panel privado', '/kidoweek/panel/']];
+    const base = location.hostname.endsWith('ariadnamartin.dev') ? '' : 'https://ariadnamartin.dev';
+    return Promise.all(urls.map(async ([id, nombre, p]) => ({
+      id, grupo: 'web', nombre,
+      ...(await medir(async () => {
+        const r = await fetch(base + p, { mode: base ? 'no-cors' : 'same-origin', cache: 'no-store', signal: conTiempo() });
+        if (base) return { estado: 'ok', detalle: 'Responde (comprobado desde el navegador)' };
+        return r.ok ? { estado: 'ok', detalle: `HTTP ${r.status}` } : { estado: 'fallo', detalle: `HTTP ${r.status}` };
+      })),
+    })));
+  }
+
+  // ---------- Lo que dice la base de datos ----------
+  function desdeBD(s, ms) {
+    const out = [];
+    const add = (grupo, id, nombre, estado, detalle, extra = {}) => out.push({ grupo, id, nombre, estado, detalle, ...extra });
+
+    add('supabase', 'bd', 'Base de datos y API', ms > 3000 ? 'aviso' : 'ok',
+      `Postgres ${s.bd.version} · ${s.bd.tamano_mb} MB · ${s.bd.conexiones} conexiones${ms > 3000 ? ' · lenta' : ''}`, { ms });
+
+    if (s.cron == null) add('cron', 'cron', 'pg_cron', 'fallo', 'pg_cron no está instalado: los datos no se borran solos.');
+    else if (!s.cron.length) add('cron', 'cron', 'pg_cron', 'aviso', 'No hay tareas programadas.');
+    else for (const j of s.cron) {
+      let estado = 'ok', det = `Última: ${hace(j.ultima)} (${j.horario})`;
+      if (!j.activa) { estado = 'aviso'; det = 'Desactivada'; }
+      else if (j.estado === 'failed') { estado = 'fallo'; det = `Falló ${hace(j.ultima)}: ${j.mensaje || 'sin mensaje'}`; }
+      else if (!j.ultima) { estado = 'pendiente'; det = `Aún no se ha ejecutado (${j.horario})`; }
+      else if (horas(j.ultima) > 26) { estado = 'aviso'; det = `No se ejecuta desde ${hace(j.ultima)}`; }
+      add('cron', 'cron-' + j.nombre, j.nombre, estado, det);
+    }
+
+    const ia = s.ia, pct = ia.limite_mes_usd ? (100 * ia.gasto_mes_usd) / ia.limite_mes_usd : 0;
+    add('ia', 'ia-gasto', 'Gasto del mes', pct >= 100 ? 'fallo' : pct >= (ia.aviso_porcentaje ?? 80) ? 'aviso' : 'ok',
+      `${usd(ia.gasto_mes_usd)} de ${usd(ia.limite_mes_usd)} (${Math.round(pct)} %)${pct >= 100 ? ': la IA está parada hasta el mes que viene' : ''}`);
+    add('ia', 'ia-uso', 'Uso real', ia.ultima ? 'ok' : 'pendiente',
+      ia.ultima ? `Última llamada ${hace(ia.ultima)} · ${ia.llamadas_24h} en 24 h` : 'Todavía no se ha usado');
+
+    const g = s.gmail;
+    if (!g.conectadas) add('gmail', 'gmail-lector', 'Lector de correos', 'pendiente', 'Ninguna cuenta ha conectado Gmail todavía');
+    else {
+      add('gmail', 'gmail-lector', 'Lector de correos', g.sin_leer_24h ? 'aviso' : 'ok',
+        g.sin_leer_24h ? `${g.sin_leer_24h} de ${g.conectadas} cuentas sin leer en 24 h: ¿está parado el lector?`
+                       : `Última lectura ${hace(g.ultima_lectura)} · ${g.correos_24h} correos y ${g.fichas_24h} fichas en 24 h`);
+      add('gmail', 'gmail-permisos', 'Permisos de Google', g.caducadas ? 'aviso' : 'ok',
+        g.caducadas ? `${g.caducadas} de ${g.conectadas} cuentas tienen que volver a conectar Gmail` : `${g.conectadas} cuentas conectadas, ninguna caducada`);
+    }
+
+    const c = s.cuentas;
+    const sin = c.recientes_sin_confirmar, rec = c.recientes;
+    let ce = 'ok', cd = `Último correo enviado ${hace(c.ultimo_correo)}`;
+    if (!c.ultimo_correo) { ce = 'pendiente'; cd = 'Todavía no se ha enviado ningún correo'; }
+    else if (rec >= 2 && sin / rec > 0.5) { ce = 'aviso'; cd = `${sin} de ${rec} altas de la semana llevan más de 1 h sin confirmar: puede que no lleguen los correos`; }
+    else if (rec) cd += ` · ${rec - sin} de ${rec} altas de la semana confirmadas`;
+    add('correo', 'correo-confirmar', 'Correos de Auth', ce, cd);
+    add('supabase', 'cuentas', 'Cuentas', 'ok', `${c.total} cuentas · ${c.altas_24h} altas en 24 h · último acceso ${hace(c.ultimo_acceso)}`);
+
+    const a = s.app;
+    const vers = Object.entries(a.versiones || {}).sort((x, y) => y[1] - x[1]).map(([v, n]) => `${v} (${n})`).join(', ');
+    add('app', 'app-uso', 'Aperturas', !a.ultima_apertura ? 'pendiente' : horas(a.ultima_apertura) > 48 ? 'aviso' : 'ok',
+      a.ultima_apertura ? `Última ${hace(a.ultima_apertura)} · ${a.aperturas_24h} en 24 h` : 'Nadie ha abierto la app en 30 días');
+    add('app', 'app-eventos', 'Estadísticas de uso', !a.ultimo_evento ? 'pendiente' : horas(a.ultimo_evento) > 48 ? 'aviso' : 'ok',
+      a.ultimo_evento ? `${a.eventos_24h} eventos en 24 h · último ${hace(a.ultimo_evento)}` : 'No llegan eventos');
+    if (vers) add('app', 'app-versiones', 'Versiones en uso (7 días)', 'ok', vers);
+
+    const l = s.landing;
+    add('web', 'web-contador', 'Contador de la landing', !l.ultimo_dia ? 'pendiente' : horas(l.ultimo_dia + 'T23:59:59') > 72 ? 'aviso' : 'ok',
+      l.ultimo_dia ? `${l.visitas_hoy} visitas hoy · última el ${new Date(l.ultimo_dia + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : 'No ha llegado ninguna visita');
+    return out;
+  }
+
+  // ---------- Pintar ----------
+  let ultimoBedrock = null;
+  function render(todas, generado) {
+    // Claude solo se prueba a mano: en los refrescos automáticos se queda el último resultado.
+    const b = todas.find((c) => c.id === 'bedrock');
+    if (b && b.estado === 'desconocido' && b.detalle === 'No comprobado' && ultimoBedrock) Object.assign(b, ultimoBedrock);
+    else if (b) ultimoBedrock = { ...b, detalle: b.detalle + ` (${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })})` };
+
+    const porGrupo = Object.fromEntries(GRUPOS.map(([g]) => [g, todas.filter((c) => c.grupo === g)]));
+    const host = $('grupos');
+    host.replaceChildren();
+    for (const [g, titulo, sub] of GRUPOS) {
+      const lista = porGrupo[g];
+      if (!lista.length) continue;
+      const e = peor(lista.map((c) => c.estado));
+      const card = el('section', { class: 'card', id: 'g-' + g, 'aria-label': titulo });
+      const h = el('h2');
+      h.append(el('i', { class: 'chip ' + e, 'aria-label': e }, ICONO[e]), document.createTextNode(titulo));
+      card.append(h, el('p', { class: 'sub' }, sub));
+      for (const c of lista) {
+        const f = el('div', { class: 'fila' });
+        f.append(el('i', { class: 'chip ' + c.estado, 'aria-label': c.estado }, ICONO[c.estado]), el('span', { class: 'n' }, c.nombre),
+          el('span', { class: 'ms' }, c.ms != null ? `${c.ms} ms` : ''), el('span', { class: 'det' }, c.detalle || ''));
+        card.append(f);
+      }
+      host.append(card);
+    }
+
+    document.querySelectorAll('.nodo').forEach((n) => {
+      const est = n.dataset.grupos.split(',').flatMap((g) => (porGrupo[g] || []).map((c) => c.estado));
+      const e = est.length ? peor(est) : 'pendiente';
+      n.className = 'nodo ' + (e === 'pendiente' || e === 'desconocido' ? '' : e);
+      n.setAttribute('aria-label', `${n.querySelector('b').textContent}: ${e}`);
+    });
+
+    const n = (e) => todas.filter((c) => c.estado === e).length;
+    const fallos = n('fallo'), avisos = n('aviso'), pend = n('pendiente');
+    const r = $('resumen');
+    const [cls, ico, t] = fallos ? ['fallo', '✕', `${fallos} ${fallos === 1 ? 'fallo' : 'fallos'}${avisos ? ` y ${avisos} ${avisos === 1 ? 'aviso' : 'avisos'}` : ''}`]
+      : avisos ? ['aviso', '!', `Funciona, con ${avisos} ${avisos === 1 ? 'aviso' : 'avisos'}`]
+      : ['ok', '✓', 'Todo funciona'];
+    r.className = 'resumen ' + cls;
+    const primeros = todas.filter((c) => c.estado === 'fallo' || c.estado === 'aviso').sort((a, b) => PESO[b.estado] - PESO[a.estado]).slice(0, 3).map((c) => c.nombre).join(', ');
+    r.querySelector('.icono').textContent = ico;
+    r.querySelector('.t').textContent = t;
+    r.querySelector('.d').textContent = [primeros, `${todas.length} comprobaciones`, pend ? `${pend} pendientes de montar` : ''].filter(Boolean).join(' · ');
+    $('hora').textContent = 'Comprobado a las ' + new Date(generado || Date.now()).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  // ---------- Supabase (sin librería) ----------
+  async function api(path, body, token, metodo = 'POST') {
+    const res = await fetch(cfg.supabaseUrl + path, {
+      method: metodo,
+      headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + (token || cfg.supabaseAnonKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.msg || data.message || data.error || data.error_description || res.statusText); e.status = res.status; e.code = data.code; throw e; }
+    return data;
+  }
+
+  let cargando = false;
+  async function load(conIA) {
+    if (cargando) return;
+    cargando = true; $('ahora').disabled = true;
+    try {
+      if (DEMO) { const d = demo(); render(d, Date.now()); return; }
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      const t = performance.now();
+      const [nav, bd, fn] = await Promise.all([
+        navegador(),
+        api('/rest/v1/rpc/salud_dashboard', {}, token).then((s) => ({ s, ms: Math.round(performance.now() - t) })).catch((e) => ({ e })),
+        api('/functions/v1/salud', { ia: conIA }, token).catch((e) => ({ e })),
+      ]);
+      if (bd.e && (bd.e.status === 401 || /JWT|permiso/.test(bd.e.message))) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        showLogin(/permiso/.test(bd.e.message) ? 'Esta cuenta no tiene acceso al panel.' : 'La sesión ha caducado. Vuelve a entrar.');
+        return;
+      }
+      let todas = [...nav];
+      if (bd.e) {
+        const falta = bd.e.code === 'PGRST202' || /Could not find the function/i.test(bd.e.message);
+        todas.push({ grupo: 'supabase', id: 'bd', nombre: 'Base de datos y API', estado: falta ? 'pendiente' : 'fallo',
+          detalle: falta ? 'Falta aplicar la migración 20261217090000_salud.sql' : bd.e.message });
+      } else todas.push(...desdeBD(bd.s, bd.ms));
+
+      if (fn.e) {
+        const falta = fn.e.status === 404;
+        todas.push({ grupo: 'funciones', id: 'fn-salud', nombre: 'salud', estado: falta ? 'pendiente' : 'fallo',
+          detalle: falta ? 'No desplegada: sin ella no se comprueban Claude, Google ni los proveedores' : `Error: ${fn.e.message}` });
+        todas.push(...(await webDesdeNavegador()));
+      } else {
+        todas.push({ grupo: 'funciones', id: 'fn-salud', nombre: 'salud', estado: 'ok', detalle: `Desplegada y responde${fn.region ? ` (${fn.region})` : ''}` });
+        todas.push(...fn.comprobaciones);
+      }
+      render(todas, Date.now());
+    } finally { cargando = false; $('ahora').disabled = false; }
+  }
+
+  // ---------- Datos de ejemplo ----------
+  function demo() {
+    const m = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const s = {
+      bd: { version: '17.6', tamano_mb: 38, conexiones: 14 },
+      cron: [
+        { nombre: 'analitica-purgar', horario: '15 3 * * *', activa: true, ultima: m(60 * 17), estado: 'succeeded' },
+        { nombre: 'analitica-uso-ia', horario: '20 3 * * *', activa: true, ultima: m(60 * 17), estado: 'succeeded' },
+      ],
+      cuentas: { total: 42, altas_24h: 3, recientes: 9, recientes_sin_confirmar: 1, ultimo_correo: m(35), ultimo_acceso: m(4) },
+      gmail: { conectadas: 17, caducadas: 2, sin_leer_24h: 0, ultima_lectura: m(12), fichas_24h: 23, correos_24h: 61 },
+      ia: { ultima: m(12), llamadas_24h: 74, gasto_mes_usd: 6.42, limite_mes_usd: 50, aviso_porcentaje: 80 },
+      app: { ultima_apertura: m(3), aperturas_24h: 88, ultimo_evento: m(3), eventos_24h: 640, versiones: { '1.0.2': 31, '1.0.1': 6 } },
+      landing: { ultimo_dia: new Date().toISOString().slice(0, 10), visitas_hoy: 57 },
+    };
+    const ok = (grupo, id, nombre, detalle, ms) => ({ grupo, id, nombre, estado: 'ok', detalle, ms });
+    return [
+      ok('supabase', 'auth', 'Cuentas (Auth)', 'GoTrue v2.200.0', 212),
+      ok('supabase', 'storage', 'Ficheros (Storage)', 'Versión 1.112.1', 180),
+      ...desdeBD(s, 240),
+      ok('funciones', 'fn-salud', 'salud', 'Desplegada y responde (eu-central-1)'),
+      ok('funciones', 'fn-menu-foto', 'menu-foto', 'Desplegada y responde', 160),
+      ok('funciones', 'fn-gmail-start', 'gmail-start', 'Desplegada y responde', 150),
+      ok('funciones', 'fn-gmail-callback', 'gmail-callback', 'Desplegada y responde', 149),
+      ok('funciones', 'fn-gmail-leer', 'gmail-leer', 'Desplegada y responde', 171),
+      ok('funciones', 'fn-gmail-fragmento', 'gmail-fragmento', 'Desplegada y responde', 155),
+      ok('web', 'web-landing', 'Landing', 'HTTP 200', 274),
+      ok('web', 'web-app', 'Web app', 'HTTP 200', 281),
+      ok('web', 'web-panel', 'Panel privado', 'HTTP 200', 285),
+      ok('ia', 'bedrock', 'Claude en Bedrock (perfil UE)', 'eu.anthropic.claude-haiku-5-5 responde', 912),
+      ok('gmail', 'google-oauth', 'Cliente OAuth de Google', 'Google acepta el cliente', 230),
+      ok('proveedores', 'supabase-estado', 'Supabase', 'All Systems Operational', 310),
+      { grupo: 'proveedores', id: 'aws-estado', nombre: 'AWS Bedrock (Frankfurt)', estado: 'aviso', detalle: 'Increased error rates for some models (ejemplo)', ms: 402 },
+      ok('proveedores', 'brevo-estado', 'Brevo (correo de cuentas)', 'All Systems Operational', 288),
+      ok('proveedores', 'google-estado', 'Gmail (Google Workspace)', 'Sin incidencias abiertas', 350),
+      ok('proveedores', 'apple-estado', 'Apple (avisos y TestFlight)', 'Sin incidencias', 330),
+      ok('proveedores', 'expo-estado', 'Expo (EAS Build y Update)', 'All Systems Operational', 295),
+    ];
+  }
+
+  // ---------- Sesión ----------
+  let reloj = null;
+  function showApp() {
+    $('login').hidden = true; $('app').hidden = false; $('controls').hidden = false; $('demo').hidden = !DEMO; $('salir').hidden = DEMO;
+    load(true);
+    clearInterval(reloj);
+    reloj = setInterval(() => { if (!document.hidden) load(false); }, CADA_MS);
+  }
+  function showLogin(msg = '') { clearInterval(reloj); $('app').hidden = true; $('controls').hidden = true; $('login').hidden = false; $('login-err').textContent = msg; }
+
+  $('f-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const s = await api('/auth/v1/token?grant_type=password', { email: $('email').value.trim().toLowerCase(), password: $('pass').value });
+      $('pass').value = '';
+      sessionStorage.setItem(TOKEN_KEY, s.access_token);
+      showApp();
+    } catch (err) { $('login-err').textContent = 'No se pudo entrar: ' + err.message; }
+  });
+  $('salir').addEventListener('click', () => { sessionStorage.removeItem(TOKEN_KEY); showLogin(); });
+  $('ahora').addEventListener('click', () => load(true));
+  document.querySelectorAll('.nodo').forEach((n) => n.addEventListener('click', () => $(n.dataset.ir)?.scrollIntoView({ behavior: 'smooth' })));
+
+  if (DEMO || sessionStorage.getItem(TOKEN_KEY)) showApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
