@@ -2,4 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /cv/
 Disallow: /kidoweek/panel/
+Disallow: /tallers-ia/admin/
+Disallow: /supabase-ia/
+Disallow: /data/
 Sitemap: https://ariadnamartin.dev/sitemap.xml

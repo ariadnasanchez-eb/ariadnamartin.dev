@@ -1,0 +1,124 @@
+{
+  "_readme": "Font única del contingut de /consultoria-ia/ i /tallers-ia/. Després de canviar-lo, executa: python3 scripts/build-ia.py. Els preus són orientatius. Les dates dels tallers es gestionen a l'admin (/tallers-ia/admin/) quan el backend està configurat; si no, posa-les a 'sessions'.",
+
+  "backend": {
+    "_readme": "Buit = mode correu: els formularis preparen un correu per a hello@ariadnamartin.dev. Omple'l amb l'URL i la clau publicable del projecte de Supabase (Settings → API) per activar reserves, places i admin. payments: 'off' (sense pagament en línia) o 'test' (Stripe en mode de prova). El pagament real no s'activa des d'aquí: veure supabase-ia/README.md.",
+    "supabaseUrl": "",
+    "supabaseAnonKey": "",
+    "payments": "off"
+  },
+
+  "contactEmail": "hello@ariadnamartin.dev",
+  "areaServed": ["Alt Empordà", "Figueres", "Peralada", "Llançà", "Roses", "Castelló d'Empúries", "Girona", "Catalunya"],
+
+  "services": [
+    {
+      "id": "diagnosi",
+      "name": "Diagnosi IA",
+      "price": "95 €",
+      "priceNote": "preu orientatiu",
+      "duration": "60–75 minuts",
+      "description": "Una primera sessió per descobrir com la IA pot ajudar-te a treballar millor.",
+      "includes": ["Anàlisi de com treballes ara", "Identificació de tasques repetitives", "Recomanació d'eines d'IA", "Pla d'acció personalitzat"],
+      "cta": "Reserva una diagnosi",
+      "featured": true
+    },
+    {
+      "id": "negoci",
+      "name": "IA al teu negoci",
+      "price": "des de 250 €",
+      "priceNote": "segons l'abast",
+      "description": "Configurem eines i assistents adaptats a la teva activitat professional.",
+      "includes": ["Assistents d'IA personalitzats", "Instruccions (prompts) a mida", "Plantilles de documents i correus", "Configuració de les eines", "Formació individual", "Documentació d'ús"],
+      "cta": "Vull millorar el meu negoci"
+    },
+    {
+      "id": "automatitzacio",
+      "name": "Automatització de processos",
+      "price": "des de 500 €",
+      "priceNote": "segons l'abast",
+      "description": "Connectem les eines que ja utilitzes per reduir tasques manuals i simplificar processos.",
+      "includes": ["Anàlisi del procés", "Implementació", "Proves", "Documentació"],
+      "tools": ["Google Workspace", "Make", "n8n", "Assistents d'IA", "Calendari i reserves"],
+      "cta": "Automatitzem el meu negoci"
+    },
+    {
+      "id": "formacio",
+      "name": "Formació pràctica en IA",
+      "price": "des de 150 €",
+      "priceNote": "segons el format",
+      "description": "Aprèn a utilitzar la IA amb exemples reals aplicats a la teva professió.",
+      "includes": ["Sessions individuals", "Grups reduïts", "Formació per a empreses"],
+      "cta": "Consulta les formacions",
+      "href": "/tallers-ia/"
+    },
+    {
+      "id": "acompanyament",
+      "name": "Acompanyament IA",
+      "price": "99–199 € / mes",
+      "priceNote": "segons les hores",
+      "description": "Un acompanyament continu per millorar les eines i processos del teu negoci.",
+      "includes": ["Una sessió de seguiment al mes", "Dubtes i suport, dins de les hores del pla", "Millores en els teus processos", "Recomanació d'eines noves"],
+      "cta": "Parlem del teu negoci"
+    }
+  ],
+
+  "process": [
+    {"t": "Escoltem", "d": "Entenem com funciona el teu negoci."},
+    {"t": "Analitzem", "d": "Identifiquem tasques i processos millorables."},
+    {"t": "Proposem", "d": "Seleccionem eines i solucions adequades."},
+    {"t": "Implementem", "d": "Configurem les eines i automatitzacions."},
+    {"t": "Acompanyem", "d": "T'ajudem a incorporar-les al teu dia a dia."}
+  ],
+
+  "audiences": [
+    "Autònoms i professionals independents",
+    "Formadors, consultors i coaches",
+    "Professionals amb consulta pròpia",
+    "Agents immobiliaris",
+    "Petites empreses i comerços"
+  ],
+
+  "workshopDefaults": {
+    "capacity": 6,
+    "minParticipants": 4,
+    "language": "Català"
+  },
+
+  "workshops": [
+    {
+      "slug": "chatgpt-autonoms",
+      "name": "ChatGPT per a autònoms",
+      "durationMin": 120,
+      "priceEur": 39,
+      "summary": "El primer pas: fer servir ChatGPT amb criteri per a la feina de cada dia.",
+      "content": ["Introducció a ChatGPT", "Com escriure millors instruccions (prompts)", "Crear assistents personalitzats", "Correus i comunicació amb clients", "Productivitat al teu negoci", "Exercicis pràctics"]
+    },
+    {
+      "slug": "ia-organitzar-negoci",
+      "name": "IA per organitzar el teu negoci",
+      "durationMin": 120,
+      "priceEur": 45,
+      "summary": "Fes que la IA t'ajudi a planificar, escriure i trobar la informació.",
+      "content": ["Organitzar les tasques del dia", "Planificar l'agenda i les reunions", "Crear documents", "Gestionar la informació", "Fluxos pràctics de productivitat"]
+    },
+    {
+      "slug": "assistents-ia",
+      "name": "Crea els teus assistents d'IA",
+      "durationMin": 150,
+      "priceEur": 55,
+      "summary": "Dissenya assistents que coneixen el teu negoci i et fan la feina repetitiva.",
+      "content": ["Què són els assistents d'IA personalitzats", "Dissenyar-ne les instruccions", "Fer servir la documentació del teu negoci", "Crear assistents pràctics per al dia a dia"]
+    },
+    {
+      "slug": "automatitza-tasques",
+      "name": "Automatitza tasques amb IA",
+      "durationMin": 180,
+      "priceEur": 69,
+      "summary": "Connecta les teves eines perquè les tasques manuals es facin soles.",
+      "content": ["Introducció a l'automatització", "Disparadors i fluxos de treball", "Primers passos amb Make", "Connectar eines habituals del negoci", "Construir una automatització senzilla"]
+    }
+  ],
+
+  "sessions": []
+}

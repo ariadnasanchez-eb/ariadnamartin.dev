@@ -9,6 +9,13 @@
 - [ ] Terms & conditions and refund policy: not needed while nothing is sold online. Terms go in each proposal or contract.
 - [ ] Tally forms have a required consent checkbox linking to `https://ariadnamartin.dev/legal.html`.
 
+## AI consulting & workshops (/consultoria-ia/, /tallers-ia/)
+- [ ] Content lives in `data/ia.json`; after editing run `python3 scripts/build-ia.py` (check.sh fails if you forget).
+- [ ] Prices are shown as indicative. Before charging: confirm VAT treatment with the gestoria and add it to the pages and to `/condicions-contractacio/`. Never claim training is VAT-exempt without that.
+- [ ] Payments stay off or in Stripe TEST mode until tax, Social Security and SEPE are validated. Live mode needs a code change (`LIVE_PAYMENTS_AUTHORISED`), see `supabase-ia/README.md`.
+- [ ] `/avis-legal/` and `/condicions-contractacio/` have PENDENT comments (NIF, address, VAT, cancellation terms) to fill before launch.
+- [ ] WhatsApp contact only after Ariadna approves a number.
+
 ## Content
 - [ ] Every number and claim can be defended on a call (see Evidence on Hand in PRODUCT.md).
 - [ ] No testimonials, logos or case studies unless they are real and the client gave written permission.

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tallers IA · Administració</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<!--
+  Generat per scripts/build-ia.py a partir de scripts/ia-admin.template.html. Edita la plantilla, no aquest fitxer.
+  Admin privat dels tallers. Només hi entra un compte de Supabase que sigui a la taula ia_admins amb el correu
+  confirmat: el servidor (RLS) no retorna res a ningú més. La sessió es guarda només en memòria (sense cookies
+  ni localStorage): si recarregues, tornes a entrar. No està enllaçada enlloc i no s'indexa.
+-->
+<style>
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("/assets/fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("/assets/fonts/poppins-600.woff2") format("woff2"); }
+:root { --ink: #23262B; --soft: #4B5058; --petrol: #2E5D6E; --plum: #2C2130; --mustard: #EDB63E; --paper: #F6F4F1; --line: #E4E1DC; --red: #A3271B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Poppins", "Segoe UI", sans-serif; }
+:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+header { background: var(--plum); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.card { background: #fff; border-radius: 12px; padding: 22px; margin-bottom: 20px; }
+h2 { font-size: 17px; margin: 0 0 14px; color: var(--plum); }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+input, select, textarea { font: inherit; padding: 8px 10px; border: 1.5px solid #CFC8BF; border-radius: 8px; background: #fff; min-height: 40px; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; background: var(--petrol); color: #fff; }
+button.alt { background: transparent; color: var(--petrol); box-shadow: inset 0 0 0 1.5px var(--petrol); }
+button.danger { background: transparent; color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+button.sm { padding: 4px 10px; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.tabs button[aria-selected="true"] { background: var(--plum); }
+.tabs button[aria-selected="false"] { background: #fff; color: var(--plum); }
+.wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--line); }
+.pill.confirmed, .pill.open { background: #DCEBE7; color: #24524A; }
+.pill.requested, .pill.pending_payment, .pill.waitlist, .pill.draft { background: #FBEBC6; color: #6A4A06; }
+.pill.cancelled, .pill.payment_failed, .pill.expired, .pill.refunded { background: #F7DCD7; color: #6E2219; }
+.msg { color: var(--red); font-weight: 600; }
+.ok { color: #24524A; font-weight: 600; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--soft); font-size: 13px; }
+</style>
+</head>
+<body>
+<header><h1>Tallers IA · Administració</h1><span id="who" class="muted" style="color:#ddd"></span></header>
+<main>
+  <section class="card" id="nocfg" hidden>
+    <h2>Falta configurar el backend</h2>
+    <p>Omple <code>backend.supabaseUrl</code> i <code>backend.supabaseAnonKey</code> a <code>data/ia.json</code> i executa <code>python3 scripts/build-ia.py</code>. Els passos són a <code>supabase-ia/README.md</code>.</p>
+  </section>
+
+  <section class="card" id="login" hidden>
+    <h2>Entra</h2>
+    <form id="login-f" class="grid" style="max-width: 560px">
+      <label>Correu<input id="li-email" type="email" autocomplete="username" required></label>
+      <label>Contrasenya<input id="li-pass" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Entra</button>
+    </form>
+    <p class="msg" id="li-msg" role="alert"></p>
+  </section>
+
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tab="t-sessions">Tallers i dates</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="t-bookings">Inscripcions</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="t-leads">Consultes</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="t-settings">Pagaments</button>
+    </div>
+
+    <section id="t-sessions">
+      <div class="card">
+        <h2 id="s-title">Nova data de taller</h2>
+        <form id="s-form" class="grid">
+          <label>Taller<select id="s-ws" required></select></label>
+          <label>Data i hora<input id="s-at" type="datetime-local" required></label>
+          <label>Durada (minuts)<input id="s-dur" type="number" min="30" max="600" required></label>
+          <label>Preu per persona (€)<input id="s-price" type="number" min="0" step="0.01" required></label>
+          <label>Places (màx. 6)<input id="s-cap" type="number" min="1" max="6" required></label>
+          <label>Mínim per confirmar<input id="s-min" type="number" min="1" max="6" required></label>
+          <label>Lloc (només s'envia als inscrits)<input id="s-loc"></label>
+          <label>Estat<select id="s-status"><option value="draft">Esborrany (no es mostra)</option><option value="open">Oberta a reserves</option><option value="confirmed">Grup confirmat</option><option value="done">Feta</option></select></label>
+          <div class="row"><button type="submit">Desa</button><button type="button" class="alt" id="s-reset">Nova</button></div>
+        </form>
+        <p id="s-msg" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>Dates</h2>
+        <div class="wrap"><table><thead><tr><th>Taller</th><th>Data</th><th>Preu</th><th>Inscrits</th><th>Estat</th><th></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="t-bookings" hidden>
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px">
+          <label style="min-width: 280px">Filtra per data<select id="b-filter"><option value="">Totes</option><option value="waitlist">Llista d'espera (sense data)</option></select></label>
+          <button type="button" class="alt" id="b-csv">Exporta CSV</button>
+        </div>
+        <div class="wrap"><table><thead><tr><th>Persona</th><th>Taller / data</th><th>Activitat</th><th>Estat</th><th>Pagament</th><th>Rebuda</th><th></th></tr></thead><tbody id="b-rows"></tbody></table></div>
+        <p class="muted">Les devolucions es fan al tauler de Stripe; quan Stripe les confirma, la inscripció passa a «refunded» sola.</p>
+      </div>
+    </section>
+
+    <section id="t-leads" hidden>
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px"><h2 style="margin:0">Consultes del formulari de contacte</h2><button type="button" class="alt" id="l-csv">Exporta CSV</button></div>
+        <div class="wrap"><table><thead><tr><th>Persona</th><th>Activitat</th><th>Vol millorar</th><th>Contacte</th><th>Rebuda</th></tr></thead><tbody id="l-rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="t-settings" hidden>
+      <div class="card">
+        <h2>Pagament en línia</h2>
+        <p>Estat actual: <strong id="p-now">…</strong></p>
+        <p class="muted">«Desactivat»: les reserves queden com a sol·licitud i les confirmes tu. «Mode de prova»: les reserves passen per Stripe Checkout amb targetes de prova; no es cobra res. El pagament real està bloquejat al codi fins que l'autoritzis explícitament (veure supabase-ia/README.md).</p>
+        <div class="row"><button type="button" class="alt" data-pay="off">Desactivat</button><button type="button" class="alt" data-pay="test">Mode de prova</button></div>
+        <p id="p-msg" role="status"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+var CFG = /*CONFIG*/null;
+var TOKEN = null, SESS = [], BOOK = [], LEADS = [], EDIT = null;
+function $(id) { return document.getElementById(id); }
+function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+var fmt = new Intl.DateTimeFormat('ca-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+function req(method, path, body, extra) {
+  var h = { apikey: CFG.supabaseAnonKey, Authorization: 'Bearer ' + (TOKEN || CFG.supabaseAnonKey), 'Content-Type': 'application/json' };
+  for (var k in (extra || {})) h[k] = extra[k];
+  return fetch(CFG.supabaseUrl + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) { return r.text().then(function (t) { var j = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((j && (j.message || j.error_description || j.msg)) || r.status); return j; }); });
+}
+if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) { $('nocfg').hidden = false; } else { $('login').hidden = false; }
+
+$('login-f').addEventListener('submit', function (e) {
+  e.preventDefault(); $('li-msg').textContent = '';
+  req('POST', '/auth/v1/token?grant_type=password', { email: $('li-email').value.trim(), password: $('li-pass').value })
+    .then(function (r) { TOKEN = r.access_token; $('li-pass').value = ''; return req('POST', '/rest/v1/rpc/ia_is_admin', {}); })
+    .then(function (isAdmin) {
+      if (!isAdmin) { TOKEN = null; throw new Error('Aquest compte no té accés.'); }
+      $('login').hidden = true; $('app').hidden = false; $('who').textContent = $('li-email').value.trim();
+      return loadAll();
+    })
+    .catch(function (x) { $('li-msg').textContent = x.message === 'Invalid login credentials' ? 'Correu o contrasenya incorrectes.' : x.message; });
+});
+
+document.querySelectorAll('[data-tab]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('[data-tab]').forEach(function (o) { o.setAttribute('aria-selected', o === b ? 'true' : 'false'); $(o.dataset.tab).hidden = o !== b; });
+  });
+});
+
+// Tallers i dates
+Object.keys(CFG.workshops).forEach(function (k) { var o = el('option', CFG.workshops[k].name); o.value = k; $('s-ws').appendChild(o); });
+function resetForm() {
+  EDIT = null; $('s-title').textContent = 'Nova data de taller'; $('s-form').reset();
+  $('s-cap').value = CFG.capacity; $('s-min').value = CFG.minParticipants; wsDefaults();
+}
+function wsDefaults() { var w = CFG.workshops[$('s-ws').value]; if (w && !EDIT) { $('s-dur').value = w.min; $('s-price').value = w.price; } }
+$('s-ws').addEventListener('change', wsDefaults);
+$('s-reset').addEventListener('click', resetForm);
+function localInput(iso) { var d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+$('s-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var ws = $('s-ws').value;
+  var row = { workshop_slug: ws, workshop_name: CFG.workshops[ws].name, starts_at: new Date($('s-at').value).toISOString(),
+    duration_min: +$('s-dur').value, price_cents: Math.round(+$('s-price').value * 100), capacity: +$('s-cap').value,
+    min_participants: +$('s-min').value, location: $('s-loc').value.trim() || null, status: $('s-status').value };
+  var p = EDIT ? req('PATCH', '/rest/v1/ia_sessions?id=eq.' + EDIT, row) : req('POST', '/rest/v1/ia_sessions', row);
+  p.then(function () { $('s-msg').className = 'ok'; $('s-msg').textContent = 'Desat.'; resetForm(); return loadAll(); })
+   .catch(function (x) { $('s-msg').className = 'msg'; $('s-msg').textContent = 'No s’ha pogut desar: ' + x.message; });
+});
+function taken(id) { return BOOK.filter(function (b) { return b.session_id === id && ['requested', 'confirmed', 'pending_payment'].indexOf(b.status) > -1; }).length; }
+function renderSessions() {
+  var tb = $('s-rows'); tb.innerHTML = '';
+  SESS.forEach(function (s) {
+    var tr = el('tr'), n = taken(s.id);
+    tr.appendChild(el('td', s.workshop_name));
+    tr.appendChild(el('td', fmt.format(new Date(s.starts_at))));
+    tr.appendChild(el('td', (s.price_cents / 100).toFixed(2).replace('.', ',') + ' €'));
+    var c = el('td', n + ' / ' + s.capacity + (n < s.min_participants && s.status !== 'cancelled' ? ' (mínim ' + s.min_participants + ')' : '')); tr.appendChild(c);
+    var st = el('td'); st.appendChild(el('span', s.status, 'pill ' + s.status)); tr.appendChild(st);
+    var act = el('td'); var row = el('div', null, 'row');
+    var ed = el('button', 'Edita', 'sm alt'); ed.type = 'button';
+    ed.addEventListener('click', function () {
+      EDIT = s.id; $('s-title').textContent = 'Edita la data';
+      $('s-ws').value = s.workshop_slug; $('s-at').value = localInput(s.starts_at); $('s-dur').value = s.duration_min;
+      $('s-price').value = (s.price_cents / 100); $('s-cap').value = s.capacity; $('s-min').value = s.min_participants;
+      $('s-loc').value = s.location || ''; $('s-status').value = s.status === 'cancelled' ? 'draft' : s.status; window.scrollTo(0, 0);
+    });
+    var see = el('button', 'Inscrits', 'sm alt'); see.type = 'button';
+    see.addEventListener('click', function () { $('b-filter').value = s.id; renderBookings(); document.querySelector('[data-tab="t-bookings"]').click(); });
+    row.appendChild(ed); row.appendChild(see);
+    if (s.status !== 'cancelled' && s.status !== 'done') {
+      var cx = el('button', 'Cancel·la el taller', 'sm danger'); cx.type = 'button';
+      cx.addEventListener('click', function () {
+        // Sense confirm(): demanem un segon clic per evitar errors.
+        if (cx.dataset.sure !== '1') { cx.dataset.sure = '1'; cx.textContent = 'Segur? Torna a clicar'; return; }
+        req('POST', '/rest/v1/rpc/ia_admin_cancel_session', { p_session: s.id }).then(function (r) {
+          $('s-msg').className = 'ok';
+          $('s-msg').textContent = 'Taller cancel·lat. ' + (r && r.paid ? r.paid + ' inscripció(ns) pagada(es): fes-ne la devolució a Stripe i avisa les persones inscrites.' : 'Avisa les persones inscrites.');
+          return loadAll();
+        }).catch(function (x) { $('s-msg').className = 'msg'; $('s-msg').textContent = x.message; });
+      });
+      row.appendChild(cx);
+    }
+    act.appendChild(row); tr.appendChild(act); tb.appendChild(tr);
+  });
+  var f = $('b-filter'), keep = f.value;
+  while (f.options.length > 2) f.remove(2);
+  SESS.forEach(function (s) { var o = el('option', s.workshop_name + ' · ' + fmt.format(new Date(s.starts_at))); o.value = s.id; f.appendChild(o); });
+  f.value = keep;
+}
+
+// Inscripcions
+function sessLabel(b) {
+  var s = SESS.filter(function (x) { return x.id === b.session_id; })[0];
+  return s ? s.workshop_name + ' · ' + fmt.format(new Date(s.starts_at)) : ((CFG.workshops[b.workshop_slug] || {}).name || b.workshop_slug) + ' · sense data';
+}
+function filtered() {
+  var f = $('b-filter').value;
+  return BOOK.filter(function (b) { return !f || (f === 'waitlist' ? !b.session_id : b.session_id === f); });
+}
+function setStatus(b, status) {
+  return req('PATCH', '/rest/v1/ia_bookings?id=eq.' + b.id, { status: status, payment_status: status === 'confirmed' && b.payment_status === 'none' ? 'manual' : b.payment_status }).then(loadAll);
+}
+function renderBookings() {
+  var tb = $('b-rows'); tb.innerHTML = '';
+  filtered().forEach(function (b) {
+    var tr = el('tr');
+    var p = el('td'); p.appendChild(el('div', b.full_name)); p.appendChild(el('div', b.email + (b.phone ? ' · ' + b.phone : ''), 'muted')); tr.appendChild(p);
+    tr.appendChild(el('td', sessLabel(b)));
+    var a = el('td'); a.appendChild(el('div', b.activity)); if (b.comments) a.appendChild(el('div', b.comments, 'muted')); tr.appendChild(a);
+    var st = el('td'); st.appendChild(el('span', b.status, 'pill ' + b.status)); tr.appendChild(st);
+    tr.appendChild(el('td', b.payment_status + (b.amount_cents ? ' · ' + (b.amount_cents / 100).toFixed(2).replace('.', ',') + ' €' : '')));
+    tr.appendChild(el('td', fmt.format(new Date(b.created_at))));
+    var act = el('td'); var row = el('div', null, 'row');
+    if (b.status === 'requested') { var ok = el('button', 'Confirma', 'sm'); ok.type = 'button'; ok.addEventListener('click', function () { setStatus(b, 'confirmed'); }); row.appendChild(ok); }
+    if (['requested', 'waitlist', 'pending_payment', 'confirmed'].indexOf(b.status) > -1) {
+      var cx = el('button', 'Anul·la', 'sm danger'); cx.type = 'button';
+      cx.addEventListener('click', function () { if (cx.dataset.sure !== '1') { cx.dataset.sure = '1'; cx.textContent = 'Segur?'; return; } setStatus(b, 'cancelled'); });
+      row.appendChild(cx);
+    }
+    act.appendChild(row); tr.appendChild(act); tb.appendChild(tr);
+  });
+}
+$('b-filter').addEventListener('change', renderBookings);
+
+function renderLeads() {
+  var tb = $('l-rows'); tb.innerHTML = '';
+  LEADS.forEach(function (l) {
+    var tr = el('tr');
+    var p = el('td'); p.appendChild(el('div', l.name)); p.appendChild(el('div', l.email + (l.phone ? ' · ' + l.phone : ''), 'muted')); tr.appendChild(p);
+    var a = el('td', l.activity); if (l.service) a.appendChild(el('div', l.service, 'muted')); tr.appendChild(a);
+    tr.appendChild(el('td', l.improve));
+    tr.appendChild(el('td', l.contact_method));
+    tr.appendChild(el('td', fmt.format(new Date(l.created_at))));
+    tb.appendChild(tr);
+  });
+}
+
+// CSV (amb protecció contra fórmules en Excel)
+function csvCell(v) { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+function download(name, rows) {
+  var text = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('b-csv').addEventListener('click', function () {
+  download('inscripcions-tallers.csv', [['Nom', 'Correu', 'Telèfon', 'Taller i data', 'Activitat', 'Comentaris', 'Estat', 'Pagament', 'Import (€)', 'Rebuda']].concat(
+    filtered().map(function (b) { return [b.full_name, b.email, b.phone, sessLabel(b), b.activity, b.comments, b.status, b.payment_status, b.amount_cents ? (b.amount_cents / 100).toFixed(2) : '', b.created_at]; })));
+});
+$('l-csv').addEventListener('click', function () {
+  download('consultes-ia.csv', [['Nom', 'Correu', 'Telèfon', 'Activitat', 'Servei', 'Vol millorar', 'Contacte preferit', 'Rebuda']].concat(
+    LEADS.map(function (l) { return [l.name, l.email, l.phone, l.activity, l.service, l.improve, l.contact_method, l.created_at]; })));
+});
+
+// Pagaments
+function renderPay(mode) { $('p-now').textContent = mode === 'test' ? 'Mode de prova (Stripe test)' : 'Desactivat'; }
+document.querySelectorAll('[data-pay]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    req('POST', '/rest/v1/rpc/ia_admin_set_payments', { p_mode: b.dataset.pay })
+      .then(function () { renderPay(b.dataset.pay); $('p-msg').className = 'ok'; $('p-msg').textContent = 'Desat. Recorda posar el mateix valor a data/ia.json (backend.payments) perquè el botó de la web digui el text correcte.'; })
+      .catch(function (x) { $('p-msg').className = 'msg'; $('p-msg').textContent = x.message; });
+  });
+});
+
+function loadAll() {
+  return Promise.all([
+    req('GET', '/rest/v1/ia_sessions?select=*&order=starts_at.desc'),
+    req('GET', '/rest/v1/ia_bookings?select=*&order=created_at.desc'),
+    req('GET', '/rest/v1/ia_leads?select=*&order=created_at.desc'),
+    req('GET', '/rest/v1/ia_settings?select=value&key=eq.payments')
+  ]).then(function (r) {
+    SESS = r[0] || []; BOOK = r[1] || []; LEADS = r[2] || [];
+    renderSessions(); renderBookings(); renderLeads(); renderPay(r[3] && r[3][0] ? r[3][0].value : 'off');
+  }).catch(function (x) { $('s-msg').className = 'msg'; $('s-msg').textContent = 'Error carregant les dades: ' + x.message; });
+}
+resetForm();
+</script>
+</body>
+</html>
