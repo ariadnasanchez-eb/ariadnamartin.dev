@@ -1,0 +1,11 @@
+# Configuració mínima per desplegar les funcions amb la CLI de Supabase des d'aquesta carpeta.
+# Les funcions públiques no demanen JWT: fan les seves pròpies comprovacions (id + token de la inscripció,
+# o signatura de Stripe).
+[functions.ia-checkout]
+verify_jwt = false
+
+[functions.ia-booking-email]
+verify_jwt = false
+
+[functions.ia-stripe-webhook]
+verify_jwt = false
