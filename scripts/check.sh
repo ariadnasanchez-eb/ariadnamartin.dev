@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 ok()   { echo "  ✅ $1"; }
 bad()  { echo "  ❌ $1"; fail=1; }
-PAGES="index.html es/index.html teams/index.html teams/es/index.html nota-de-tast/index.html nota-de-tast/es/index.html legal.html 404.html kidoweek/index.html kidoweek/ca/index.html kidoweek/en/index.html consultoria-ia/index.html tallers-ia/index.html avis-legal/index.html condicions-contractacio/index.html"
+PAGES="index.html es/index.html teams/index.html teams/es/index.html nota-de-tast/index.html nota-de-tast/es/index.html legal.html 404.html kidoweek/index.html kidoweek/ca/index.html kidoweek/en/index.html kidoweek/privacidad/index.html kidoweek/ca/privacitat/index.html kidoweek/en/privacy/index.html consultoria-ia/index.html tallers-ia/index.html avis-legal/index.html condicions-contractacio/index.html"
 
 echo "Pre-publish checks"
 
@@ -15,7 +15,7 @@ grep -q 'href="legal.html"' index.html && ok "Footer links to the legal page" ||
 grep -q 'hello@ariadnamartin.dev' legal.html && ok "Legal page shows the contact email" || bad "Contact email missing from legal.html"
 
 # 2. No third-party embeds, trackers or cookies
-ext=$(grep -o -E '(src|href)="https?://[^"]*"' $PAGES | grep -v -E 'ariadnamartin\.dev|calendly\.com|linkedin\.com|aepd\.es|tally\.so|stripe\.com')
+ext=$(grep -o -E '(src|href)="https?://[^"]*"' $PAGES | grep -v -E 'ariadnamartin\.dev|calendly\.com|linkedin\.com|aepd\.es|myaccount\.google\.com|developers\.google\.com|tally\.so|stripe\.com')
 [ -z "$ext" ] && ok "No unexpected third-party resources" || bad "Unexpected external resources:\n$ext"
 grep -q -i -E 'document\.cookie|localStorage|gtag\(|googletagmanager|facebook\.net|hotjar|<iframe|<script[^>]+src=' $PAGES && bad "Tracking, cookies or embeds found: add a cookie banner and update legal.html first" || ok "No tracking, cookies or embeds on page load"
 # The Calendly calendar may only load after a click, and legal.html must say so
