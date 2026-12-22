@@ -341,8 +341,8 @@
   }
 
   // ---------- Pintar todo ----------
-  const PASOS = ['sign-in', 'sign-up', 'family', 'kids', 'mail', 'permission', 'scan', 'sources', 'notifications'];
-  const NOMBRE_PASO = { 'sign-in': 'Inicio de sesión', 'sign-up': 'Crear cuenta', family: 'Familia', kids: 'Hijos', mail: 'Correo', permission: 'Permiso Gmail', scan: 'Búsqueda', sources: 'Remitentes', notifications: 'Avisos' };
+  const PASOS = ['sign-in', 'sign-up', 'family', 'kids', 'sources', 'notifications'];
+  const NOMBRE_PASO = { 'sign-in': 'Inicio de sesión', 'sign-up': 'Crear cuenta', family: 'Familia', kids: 'Hijos', sources: 'Extraescolares y menú', notifications: 'Avisos' };
   const NOMBRE_IDIOMA = { es: 'Español', ca: 'Català', en: 'English' };
 
   const pct = (a, b) => (b ? (100 * a) / b : null);
@@ -484,7 +484,7 @@
       generado: hoy.toISOString(), desde: serie[0].dia, hasta: serie[serie.length - 1].dia,
       kpis: { activos_hoy: serie[serie.length - 1].activos, activos_7d: 260, activos_30d: 410, altas: sum('altas'), altas_con_gmail: Math.round(sum('altas') * 0.74), fichas_abiertas: 4100, fichas_hechas: 1900, fichas_reportadas: 160, altas_total: 540, gmail_conectados: 455, correos: 9120, fichas: 3480, visitas_landing: sum('visitas'), pruebas: 0, suscripciones: 0, cancelaciones: 0, ingresos_centimos: 0 },
       serie, retencion: ret,
-      embudo: { 'sign-in': 620, 'sign-up': 560, family: 540, kids: 512, mail: 470, permission: 430, scan: 402, sources: 390, notifications: 371 },
+      embudo: { 'sign-in': 620, 'sign-up': 560, family: 540, kids: 512, sources: 390, notifications: 371 },
       pantallas: [['/(tabs)/home', 5200, 400], ['/item/[id]', 3100, 350], ['/(tabs)/week', 2100, 300], ['/(tabs)/payments', 900, 210], ['/(tabs)/settings', 300, 120]].map(([pantalla, vistas, personas]) => ({ pantalla, vistas, personas })),
       idiomas: { es: 230, ca: 160, en: 20 },
       fichas_por_tipo: { evento: 1400, aviso: 980, plazo: 610, pago: 490 },
