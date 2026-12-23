@@ -161,6 +161,9 @@
     <section class="card"><h2>Idioma</h2><p class="sub">Personas activas por idioma de la app.</p><div id="c-idiomas"></div></section>
     <section class="card"><h2>De dónde llegan a la landing</h2><p class="sub">Dominio de procedencia.</p><div id="c-origen"></div></section>
     <section class="card"><h2>Pagos</h2><p class="sub">Cuando haya suscripción en la App Store.</p><div id="c-pagos"></div></section>
+    <section class="card wide"><h2>Planes</h2><p class="sub">Cuánta gente añade un plan a su calendario o abre su enlace. Se cuenta el clic: no sabemos si luego guardan el evento en Google o Apple.</p><div id="c-planes-kpis"></div></section>
+    <section class="card wide"><h2>Planes con más clics</h2><p class="sub">Los 20 primeros en el periodo. Son clics, no personas.</p><div id="c-planes-top" style="overflow-x:auto"></div></section>
+    <section class="card"><h2>Clics en planes por día</h2><p class="sub">Calendario y enlace juntos.</p><div id="c-planes-serie"></div></section>
     <section class="card wide"><h2>Gasto de IA</h2><p class="sub">Claude en Amazon Bedrock (perfil UE), en dólares. Lo apunta el lector de correo en cada llamada; ver docs/gasto-ia.md.</p><div id="c-ia-kpis"></div></section>
     <section class="card"><h2>Gasto de IA por día</h2><p class="sub">Dólares por día.</p><div id="c-ia-serie"></div></section>
     <section class="card"><h2>Gasto de IA por tarea</h2><p class="sub">En el periodo.</p><div id="c-ia-tarea"></div></section>
@@ -411,6 +414,64 @@
     $('pie').textContent = `Del ${fecha(m.desde)} al ${fecha(m.hasta)} · actualizado ${new Date(m.generado).toLocaleString('es-ES')} · datos en Supabase Frankfurt`;
   }
 
+  // ---------- Planes ----------
+  function renderPlanes(p) {
+    const box = $('c-planes-kpis'), top = $('c-planes-top');
+    if (!p) {
+      box.replaceChildren(el('p', { class: 'empty' }, 'No se han podido leer. Si es la primera vez, falta ejecutar 20261223210000_clics_planes.sql en Supabase.'));
+      top.replaceChildren(); $('c-planes-serie').replaceChildren();
+      return;
+    }
+    const k = p.kpis;
+    const pk = el('div', { class: 'kpis' });
+    [
+      [k.personas_calendario, 'Personas que añaden al calendario'],
+      [k.personas_enlace, 'Personas que abren el enlace'],
+      [k.personas_sin_cuenta, 'Personas sin cuenta (en total)'],
+      [k.apple, 'Clics en Apple / Outlook'],
+      [k.google, 'Clics en Google Calendar'],
+      [k.enlace, 'Clics en el enlace'],
+    ].forEach(([v, l]) => {
+      const d = el('div', { class: 'kpi' });
+      d.style.padding = '8px 0';
+      d.append(el('div', { class: 'v' }, fmt.format(v)), el('div', { class: 'l' }, l));
+      pk.append(d);
+    });
+    box.replaceChildren(pk);
+    barChart($('c-planes-serie'), p.serie, 'clics', 'Clics');
+    if (!p.planes.length) { top.replaceChildren(el('p', { class: 'empty' }, 'Sin datos en este periodo.')); return; }
+    const t = el('table'), hr = el('tr'), th = el('thead'), tb = el('tbody');
+    ['Plan', 'Calendario', 'Enlace'].forEach((h) => hr.append(el('th', { scope: 'col' }, h)));
+    p.planes.forEach((f) => {
+      const tr = el('tr');
+      tr.append(el('td', {}, f.titulo ? [f.titulo, f.municipio].filter(Boolean).join(' · ') : 'Plan ' + f.plan), el('td', {}, fmt.format(f.calendario)), el('td', {}, fmt.format(f.enlace)));
+      tb.append(tr);
+    });
+    th.append(hr); t.append(th, tb);
+    top.replaceChildren(t);
+  }
+
+  // Si falla (o falta el SQL), el resto del panel se ve igual.
+  async function leerPlanes(token) {
+    const p = await api('/rest/v1/rpc/planes_dashboard', { dias }, token).catch(() => null);
+    if (!p?.planes.length) return p;
+    // Solo guardamos el código de cada plan: el título se pide a la función planes.
+    const r = await api('/functions/v1/planes', { ids: p.planes.map((x) => x.plan) }).catch(() => null);
+    const titulos = new Map((r?.titulos ?? []).map((x) => [x.id, x]));
+    return { ...p, planes: p.planes.map((x) => ({ ...titulos.get(x.plan), ...x })) };
+  }
+
+  function demoPlanes(n) {
+    const hoy = new Date(); const serie = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(hoy); d.setDate(d.getDate() - i);
+      serie.push({ dia: d.toISOString().slice(0, 10), clics: [9, 4, 5, 7, 12, 21, 16][d.getDay()] });
+    }
+    const planes = [['Pessebre vivent (ejemplo)', 'Figueres', 41, 58], ['Taller de titelles (ejemplo)', 'Roses', 33, 29], ['Concert de Nadal (ejemplo)', 'Girona', 18, 40], ['Contacontes (ejemplo)', 'Olot', 12, 9]]
+      .map(([titulo, municipio, calendario, enlace], i) => ({ plan: String(i), titulo, municipio, calendario, enlace }));
+    return { kpis: { personas_calendario: 72, personas_enlace: 95, personas_sin_cuenta: 38, apple: 66, google: 38, enlace: 136 }, serie, planes };
+  }
+
   // ---------- Gasto de IA ----------
   const usd = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const usd4 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -507,15 +568,17 @@
   }
 
   async function load() {
-    if (DEMO) { render(demo(dias)); renderIA(demoIA(dias)); return; }
+    if (DEMO) { render(demo(dias)); renderIA(demoIA(dias)); renderPlanes(demoPlanes(dias)); return; }
     const token = sessionStorage.getItem(TOKEN_KEY);
     try {
-      const [m, g] = await Promise.all([
+      const [m, g, p] = await Promise.all([
         api('/rest/v1/rpc/metricas_dashboard', { dias }, token),
         api('/rest/v1/rpc/gasto_ia_dashboard', { dias }, token),
+        leerPlanes(token),
       ]);
       render(m);
       renderIA(g);
+      renderPlanes(p);
     } catch (e) {
       if (e.status === 401 || e.status === 403 || /JWT|permiso/.test(e.message)) { sessionStorage.removeItem(TOKEN_KEY); showLogin(/permiso/.test(e.message) ? 'Esta cuenta no tiene acceso al panel.' : 'La sesión ha caducado. Vuelve a entrar.'); }
       else alert('No se pudieron cargar las métricas: ' + e.message);
