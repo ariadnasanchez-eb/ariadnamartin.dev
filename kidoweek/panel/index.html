@@ -151,7 +151,7 @@
   <h2 class="sec">Resumen</h2>
   <section class="kpis" id="kpis" aria-label="Resumen"></section>
   <div class="grid">
-    <section class="card wide"><h2>Usuarios activos por día</h2><p class="sub">Personas que abrieron la app cada día.</p><div id="c-activos"></div></section>
+    <section class="card wide"><h2>Familias activas por día</h2><p class="sub">Familias con cuenta que abrieron Kidoweek cada día. Tus cuentas no cuentan.</p><div id="c-activos"></div></section>
     <section class="card"><h2>Altas por día</h2><p class="sub">Familias que terminan el alta.</p><div id="c-altas"></div></section>
     <section class="card"><h2>Visitas a la landing</h2><p class="sub">ariadnamartin.dev/kidoweek, por día.</p><div id="c-visitas"></div></section>
     <section class="card"><h2>Embudo del alta</h2><p class="sub">Personas que llegan a cada paso en el periodo.</p><div id="c-embudo"></div></section>
@@ -356,7 +356,7 @@
     const conS4 = m.retencion.filter((c) => c.s4 != null);
     const ret4 = pct(conS4.reduce((a, c) => a + c.s4, 0), conS4.reduce((a, c) => a + c.altas, 0));
     const items = [
-      { v: fmt.format(k.activos_7d ?? 0), l: 'Familias activas por semana', d: 'La métrica principal: familias que abren la app en los últimos 7 días.', o: 'Que crezca cada semana', ok: null },
+      { v: fmt.format(k.activos_7d ?? 0), l: 'Familias activas por semana', d: 'La métrica principal: familias con cuenta que abren Kidoweek en los últimos 7 días. Sin contar las tuyas.', o: 'Que crezca cada semana', ok: null },
       { v: fpct(pct(k.altas_con_gmail, k.altas)), raw: pct(k.altas_con_gmail, k.altas), l: 'Activación', d: 'Altas del periodo que conectan Gmail.', o: '≥ 60 %', min: 60 },
       { v: fpct(ret4), raw: ret4, l: 'Retención a 4 semanas', d: 'Familias que siguen abriendo la app 4 semanas después del alta.', o: '≥ 40 %', min: 40 },
       { v: fpct(pct(k.activos_7d, k.activos_30d)), raw: pct(k.activos_7d, k.activos_30d), l: 'Hábito semanal', d: 'Activas esta semana de las activas en el mes.', o: '≥ 60 %', min: 60 },
@@ -380,9 +380,10 @@
     clave(m);
     const k = m.kpis;
     const tiles = [
-      [k.activos_hoy, 'Activos hoy'],
-      [k.activos_7d, 'Activos 7 días'],
-      [k.activos_30d, 'Activos 30 días'],
+      [k.activos_hoy, 'Familias activas hoy'],
+      [k.activos_7d, 'Familias activas 7 días'],
+      [k.activos_30d, 'Familias activas 30 días'],
+      ...(k.sin_cuenta_7d == null ? [] : [[k.sin_cuenta_7d, 'Navegadores sin cuenta (7 días)']]),
       [k.altas, `Altas (${dias} días)`],
       [k.altas_total, 'Altas en total'],
       [k.gmail_conectados, 'Con Gmail conectado'],
@@ -394,7 +395,7 @@
       d.append(el('div', { class: 'v' }, fmt.format(v ?? 0)), el('div', { class: 'l' }, l));
       return d;
     }));
-    lineChart($('c-activos'), m.serie, 'activos', 'Activos');
+    lineChart($('c-activos'), m.serie, 'activos', 'Familias');
     barChart($('c-altas'), m.serie, 'altas', 'Altas');
     barChart($('c-visitas'), m.serie, 'visitas', 'Visitas');
     retention($('c-retencion'), m.retencion);
@@ -543,10 +544,10 @@
     }
     return {
       generado: hoy.toISOString(), desde: serie[0].dia, hasta: serie[serie.length - 1].dia,
-      kpis: { activos_hoy: serie[serie.length - 1].activos, activos_7d: 260, activos_30d: 410, altas: sum('altas'), altas_con_gmail: Math.round(sum('altas') * 0.74), fichas_abiertas: 4100, fichas_hechas: 1900, fichas_reportadas: 160, altas_total: 540, gmail_conectados: 455, correos: 9120, fichas: 3480, visitas_landing: sum('visitas'), pruebas: 0, suscripciones: 0, cancelaciones: 0, ingresos_centimos: 0 },
+      kpis: { activos_hoy: serie[serie.length - 1].activos, activos_7d: 260, activos_30d: 410, sin_cuenta_7d: 85, altas: sum('altas'), altas_con_gmail: Math.round(sum('altas') * 0.74), fichas_abiertas: 4100, fichas_hechas: 1900, fichas_reportadas: 160, altas_total: 540, gmail_conectados: 455, correos: 9120, fichas: 3480, visitas_landing: sum('visitas'), pruebas: 0, suscripciones: 0, cancelaciones: 0, ingresos_centimos: 0 },
       serie, retencion: ret,
       embudo: { 'sign-in': 620, 'sign-up': 560, name: 540, school: 531, grade: 512, lunch: 508, extras: 502, 'more-kids': 480, 'first-notice': 455, notifications: 430 },
-      pantallas: [['/(tabs)/home', 5200, 400], ['/item/[id]', 3100, 350], ['/(tabs)/week', 2100, 300], ['/(tabs)/payments', 900, 210], ['/(tabs)/settings', 300, 120]].map(([pantalla, vistas, personas]) => ({ pantalla, vistas, personas })),
+      pantallas: [['/(tabs)/home', 5200, 400], ['/item/[id]', 3100, 350], ['/(tabs)/week', 2100, 300], ['/(tabs)/plans', 900, 210], ['/(tabs)/settings', 300, 120]].map(([pantalla, vistas, personas]) => ({ pantalla, vistas, personas })),
       idiomas: { es: 230, ca: 160, en: 20 },
       fichas_por_tipo: { evento: 1400, aviso: 980, plazo: 610, pago: 490 },
       landing_origen: [['directo', 1500], ['instagram.com', 1100], ['bing.com', 640], ['google.com', 400], ['facebook.com', 120]].map(([origen, visitas]) => ({ origen, visitas })),
