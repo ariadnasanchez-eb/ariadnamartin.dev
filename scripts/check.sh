@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 ok()   { echo "  ✅ $1"; }
 bad()  { echo "  ❌ $1"; fail=1; }
-PAGES="index.html es/index.html teams/index.html teams/es/index.html nota-de-tast/index.html nota-de-tast/es/index.html legal.html 404.html kidoweek/index.html kidoweek/ca/index.html kidoweek/en/index.html kidoweek/privacidad/index.html kidoweek/ca/privacitat/index.html kidoweek/en/privacy/index.html consultoria-ia/index.html tallers-ia/index.html avis-legal/index.html condicions-contractacio/index.html"
+PAGES="index.html es/index.html teams/index.html teams/es/index.html nota-de-tast/index.html nota-de-tast/es/index.html legal.html 404.html kidoweek/index.html kidoweek/ca/index.html kidoweek/en/index.html kidoweek/privacidad/index.html kidoweek/ca/privacitat/index.html kidoweek/en/privacy/index.html kidoweek/terminos/index.html kidoweek/ca/termes/index.html kidoweek/en/terms/index.html consultoria-ia/index.html tallers-ia/index.html avis-legal/index.html condicions-contractacio/index.html"
 
 echo "Pre-publish checks"
 
