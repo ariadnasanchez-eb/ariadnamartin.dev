@@ -229,3 +229,33 @@ footer .lang a { color: rgba(255, 255, 255, 0.86); }
 .doc table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.95rem; }
 .doc th, .doc td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--borde); }
 @media (max-width: 560px) { .doc nav ol { columns: 1; } }
+
+/* Landing v2: botones y pantallas nuevas */
+.btn.ghost { background: transparent; color: var(--petro); border: 1.5px solid var(--petro); }
+.btn.ghost:hover { background: var(--white); }
+.btn.ghost-w { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.btn.ghost-w:hover { background: rgba(255, 255, 255, 0.12); }
+.feat .txt .btn { margin-top: 24px; }
+.privacy .note { margin-top: 28px; max-width: 70ch; color: rgba(255, 255, 255, 0.86); font-size: 0.95rem; }
+.privacy .more a { color: #fff; text-underline-offset: 4px; }
+.privacy .more a:hover { color: var(--mostaza); }
+.tabs.t5 span { font-size: 9.5px; }
+.top.col { flex-direction: column; align-items: flex-start; gap: 0; }
+.top.col .mut { font-size: 11px; letter-spacing: 0; font-weight: 400; }
+.box .row .cb { width: 15px; height: 15px; border-radius: 4px; }
+.box .chip + span { font-weight: 600; }
+.paper { height: 92px; border-radius: 10px; background: #fff; border: 1px solid var(--borde); padding: 12px 14px; margin-bottom: 10px; transform: rotate(-1.5deg); box-shadow: 0 6px 14px -10px rgba(44, 33, 48, 0.5); display: grid; gap: 7px; align-content: start; }
+.paper i { display: block; height: 6px; border-radius: 3px; background: var(--niebla); }
+.paper i.s { width: 60%; }
+.found { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.phone .found + .mut { margin-bottom: 8px; }
+.it.sel { grid-template-columns: 42px minmax(0, 1fr) 18px; border-color: var(--petro); }
+.cb.on { background: var(--petro); position: relative; align-self: center; }
+.cb.on::after { content: ""; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.it.plan { grid-template-columns: 42px minmax(0, 1fr) 46px; align-items: center; }
+.it.plan .dt span:first-child { display: block; font-size: 9.5px; font-weight: 600; text-transform: uppercase; }
+.it.plan h4 { margin-top: 0; }
+.pic { width: 46px; height: 46px; border-radius: 10px; position: relative; overflow: hidden; }
+.pic::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 9px; height: 5px; border-radius: 3px; background: rgba(44, 33, 48, 0.18); }
+.pic.p0, .pic.p1, .pic.p2, .pic.p3 { background: var(--niebla); }
+.phone .btn-y { margin-top: 4px; }
