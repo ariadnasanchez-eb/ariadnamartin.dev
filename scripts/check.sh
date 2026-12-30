@@ -15,7 +15,7 @@ grep -q 'href="legal.html"' index.html && ok "Footer links to the legal page" ||
 grep -q 'hello@ariadnamartin.dev' legal.html && ok "Legal page shows the contact email" || bad "Contact email missing from legal.html"
 
 # 2. No third-party embeds, trackers or cookies
-ext=$(grep -o -E '(src|href)="https?://[^"]*"' $PAGES | grep -v -E 'ariadnamartin\.dev|calendly\.com|linkedin\.com|aepd\.es|myaccount\.google\.com|developers\.google\.com|tally\.so|stripe\.com')
+ext=$(grep -o -E '(src|href)="https?://[^"]*"' $PAGES | grep -v -E 'ariadnamartin\.dev|kidoweek\.com|calendly\.com|linkedin\.com|aepd\.es|myaccount\.google\.com|developers\.google\.com|tally\.so|stripe\.com')
 [ -z "$ext" ] && ok "No unexpected third-party resources" || bad "Unexpected external resources:\n$ext"
 grep -q -i -E 'document\.cookie|localStorage|gtag\(|googletagmanager|facebook\.net|hotjar|<iframe|<script[^>]+src=' $PAGES && bad "Tracking, cookies or embeds found: add a cookie banner and update legal.html first" || ok "No tracking, cookies or embeds on page load"
 # The Calendly calendar may only load after a click, and legal.html must say so
