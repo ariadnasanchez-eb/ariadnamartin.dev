@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alerta Mes 12 · Te aviso antes de que te suban la luz</title>
+<meta name="description" content="Dime en qué mes vence el descuento de tu tarifa de luz y te aviso por email 45 días antes. Gratis, sin llamadas y sin pedirte la factura.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ariadnamartin.dev/luz/">
+<meta property="og:title" content="Te aviso antes de que te suban la luz">
+<meta property="og:description" content="Un email 45 días antes de que venza tu descuento. Gratis, sin llamadas y sin pedirte la factura.">
+<meta name="theme-color" content="#2E5D6E">
+<style>
+@font-face { font-family: "Poppins"; font-weight: 300; font-display: swap; src: url("/assets/fonts/poppins-300.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("/assets/fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("/assets/fonts/poppins-600.woff2") format("woff2"); }
+:root { --white: #FFFFFF; --ink: #23262B; --soft: #4B5058; --plum: #2C2130; --petrol: #2E5D6E; --deep: #234A58; --thread: #C93D2E; --mustard: #EDB63E; --paper: #F6F4F1; --line: #E4E1DC; color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 1.02rem/1.6 "Poppins", "Avenir Next", "Segoe UI", sans-serif; }
+h1, h2, h3, p, ul, fieldset { margin: 0; padding: 0; }
+h1, h2 { text-wrap: balance; line-height: 1.12; }
+h2 { font-weight: 600; font-size: clamp(1.5rem, 3vw, 2.1rem); margin-bottom: 24px; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.in { max-width: 1160px; margin: 0 auto; padding-inline: 24px; }
+.skip { position: absolute; left: 16px; top: -60px; background: var(--plum); color: var(--white); padding: 10px 16px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+.top .in { display: flex; justify-content: space-between; align-items: center; min-height: 68px; gap: 16px; }
+.top a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.top strong { color: var(--petrol); font-weight: 600; }
+
+.hero { background: var(--petrol); color: var(--white); padding-block: clamp(36px, 5vw, 68px); }
+.hero .in { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); align-items: center; }
+h1 { font-weight: 600; font-size: clamp(2.1rem, 4.6vw, 3.3rem); margin-bottom: 18px; }
+.lead { max-width: 46ch; font-size: 1.1rem; }
+.year { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(3px, .6vw, 7px); align-items: end; height: 210px; margin-top: 34px; }
+.year i { background: #8DBAAE; border-radius: 4px 4px 0 0; height: 52%; }
+.year i.now { background: var(--mustard); }
+.year i.up { background: var(--thread); height: 100%; }
+.year b { position: absolute; right: calc(100% / 12); bottom: calc(52% + 8px); padding-right: 6px; color: var(--mustard); font-weight: 600; line-height: 1.2; }
+.marks { display: flex; justify-content: space-between; font-size: .88rem; line-height: 1.3; padding-top: 10px; border-top: 2px solid var(--white); }
+.tiny { font-size: .85rem; margin-top: 12px; }
+
+form, .done { background: var(--white); color: var(--ink); border-radius: 14px; padding: clamp(22px, 3vw, 34px); display: grid; gap: 18px; }
+form h2, .done h2 { margin: 0; font-size: 1.45rem; }
+label, legend { font-weight: 600; display: block; margin-bottom: 6px; }
+input[type=email], select { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem; color: var(--ink); background: var(--white); border: 1.5px solid #7C828A; border-radius: 8px; }
+fieldset { border: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; padding: 9px 0; cursor: pointer; line-height: 1.45; }
+.check input { flex: none; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--petrol); }
+.consent { border-top: 1px solid var(--line); padding-top: 8px; font-size: .94rem; }
+.alert { background: #FBF0D6; padding: 10px 14px; border-radius: 8px; font-size: .95rem; }
+.err { color: #A62B1E; font-weight: 600; }
+button, .btn { font: inherit; font-weight: 600; min-height: 50px; padding: 12px 22px; border: 0; border-radius: 8px; background: var(--thread); color: var(--white); cursor: pointer; text-decoration: none; text-align: center; display: inline-block; }
+button:hover, .btn:hover { background: var(--plum); }
+button[disabled] { opacity: .6; cursor: wait; }
+.who { font-size: .85rem; color: var(--soft); }
+.trap { position: absolute; left: -9999px; }
+
+section { padding-block: clamp(44px, 6vw, 76px); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+.three h3 { font-size: 1.12rem; font-weight: 600; margin-bottom: 8px; color: var(--petrol); }
+.paper { background: var(--paper); }
+.privacy { max-width: 74ch; }
+.privacy p, .privacy ul { margin-bottom: 14px; }
+.privacy ul { padding-left: 20px; }
+footer { background: var(--plum); color: var(--white); padding-block: 28px; font-size: .92rem; }
+footer .in { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+@media (max-width: 860px) { .hero .in, .three { grid-template-columns: minmax(0, 1fr); } .year { height: 130px; margin-top: 26px; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#apuntarme">Saltar al formulario</a>
+<header class="top"><div class="in"><strong>Alerta Mes 12</strong><a href="/es/">Por Ariadna Martín</a></div></header>
+
+<main>
+<div class="hero"><div class="in">
+  <div>
+    <h1>Te aviso antes de que te suban la luz</h1>
+    <p class="lead">Muchas tarifas empiezan con un descuento que caduca. Dime en qué mes vence el tuyo y te escribo 45 días antes, con tiempo para decidir.</p>
+    <div class="year" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="now"></i><i class="up"></i><b>Mi aviso</b></div>
+    <div class="marks"><span>Con descuento</span><span>Sin descuento</span></div>
+    <p class="tiny">Ejemplo ilustrativo de un descuento de 11 meses. La subida depende de tu contrato.</p>
+  </div>
+
+  <div id="apuntarme">
+    <form id="f" novalidate>
+      <h2>Quiero mi aviso</h2>
+      <div><label for="email">Tu email</label><input id="email" type="email" autocomplete="email" required></div>
+      <div><label for="vence">¿En qué mes vence el descuento?</label><select id="vence" required><option value="">Elige un mes</option></select></div>
+      <p class="alert" id="cuando" role="status" hidden></p>
+      <fieldset><legend>En casa tengo (opcional)</legend><div class="opts">
+        <label class="check"><input type="checkbox" id="h1" name="hogar" value="aerotermia">Aerotermia</label>
+        <label class="check"><input type="checkbox" id="h2" name="hogar" value="coche">Coche eléctrico</label>
+        <label class="check"><input type="checkbox" id="h3" name="hogar" value="placas">Placas solares</label>
+      </div></fieldset>
+      <label class="check"><input type="checkbox" id="revisar">Quiero que revises mi tarifa ahora. Te escribiré para pedirte cuatro datos, nunca la factura.</label>
+      <div class="consent">
+        <label class="check"><input type="checkbox" id="aviso" required>Acepto que uses mi email para enviarme el aviso.</label>
+        <label class="check"><input type="checkbox" id="recos">Quiero también recomendaciones de tarifas por email (opcional). Si alguna me diera comisión, te lo diré.</label>
+      </div>
+      <div class="trap" aria-hidden="true"><label for="web">No rellenes esto</label><input id="web" tabindex="-1" autocomplete="off"></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <button id="go">Avísame gratis</button>
+      <p class="who">Responsable: Ariadna Martín Sánchez. Uso tu email para el aviso y para lo que marques aquí. Puedes darte de baja, acceder a tus datos o borrarlos en hello@ariadnamartin.dev. <a href="#privacidad">Más información</a>.</p>
+    </form>
+    <div class="done" id="done" tabindex="-1" hidden>
+      <h2 id="dt">Hecho, estás en la lista</h2>
+      <p id="dm"></p>
+      <a class="btn" id="ics" download="alerta-luz.ics" hidden>Añadirlo a mi calendario</a>
+      <p>¿Conoces a alguien con aerotermia, placas o coche eléctrico? Pásale esta página.</p>
+    </div>
+  </div>
+</div></div>
+
+<section><div class="in">
+  <h2>Cómo encontrar la fecha en 2 minutos</h2>
+  <div class="three">
+    <div><h3>Busca el inicio del contrato</h3><p>Suele aparecer en la factura, junto a los datos del contrato, o en tu área de cliente.</p></div>
+    <div><h3>Busca cuánto dura el descuento</h3><p>Está en las condiciones que aceptaste al contratar. Puede no coincidir con el aniversario del contrato.</p></div>
+    <div><h3>¿No lo encuentras?</h3><p>Elige «No lo sé» en el formulario. Te escribiré para ayudarte a localizarlo.</p></div>
+  </div>
+</div></section>
+
+<section class="paper"><div class="in">
+  <h2>Por qué importa avisar a tiempo</h2>
+  <div class="three">
+    <div><h3>Tu compañía avisa con un mes</h3><p>Debe comunicarte por escrito una revisión de precios con al menos un mes de antelación. Mi aviso llega antes.</p></div>
+    <div><h3>Tras el primer año, sales gratis</h3><p>Si eres particular con tarifa 2.0TD, puedes irte sin penalización. Con precio fijo puede haberla antes de la primera prórroga anual.</p></div>
+    <div><h3>No vendo tarifas</h3><p>Es una prueba personal y no gano nada con los avisos ni con las revisiones. Si eso cambia, lo diré en cada recomendación.</p></div>
+  </div>
+  <p class="tiny">Fuente: <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-3212" rel="noopener">Real Decreto 88/2026</a>, artículos 6 y 28 del reglamento.</p>
+</div></section>
+
+<section id="privacidad"><div class="in"><div class="privacy">
+  <h2>Privacidad</h2>
+  <p><strong>Quién responde de tus datos:</strong> Ariadna Martín Sánchez, <a href="mailto:hello@ariadnamartin.dev">hello@ariadnamartin.dev</a>.</p>
+  <p><strong>Qué guardo:</strong> tu email, el mes de vencimiento, el equipamiento que marques, tus elecciones, la fecha en que aceptaste y desde qué canal llegaste. No me envíes facturas, DNI, CUPS ni datos bancarios.</p>
+  <p><strong>Para qué y con qué base:</strong> para enviarte el aviso, revisar tu tarifa si lo pides y mandarte recomendaciones si las aceptas. La base es tu consentimiento, que puedes retirar cuando quieras.</p>
+  <p><strong>Cuánto tiempo:</strong> hasta 30 días después de enviarte el aviso. Si no sabes la fecha y no me respondes, borro tus datos a los 60 días.</p>
+  <p><strong>Quién los trata por encargo mío:</strong></p>
+  <ul>
+    <li>Supabase: base de datos, en Fráncfort (Alemania).</li>
+    <li>Google (correo) y Porkbun (reenvío de correo), en Estados Unidos.</li>
+    <li>GitHub: alojamiento de la web, en Estados Unidos. Puede registrar datos técnicos, como la IP, por seguridad.</li>
+  </ul>
+  <p>Las transferencias fuera de la UE se basan en el Marco de Privacidad de Datos UE–EE. UU. o en cláusulas contractuales tipo. No cedo ni vendo tus datos a compañías eléctricas.</p>
+  <p><strong>Tus derechos:</strong> puedes acceder a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o recibir una copia escribiendo a ese email. También puedes reclamar ante la <a href="https://www.aepd.es" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
+  <p><strong>Cookies:</strong> ninguna. Cuento las visitas totales por día y canal, sin identificar a nadie ni guardar nada en tu dispositivo.</p>
+</div></div></section>
+</main>
+
+<footer><div class="in"><span>© 2027 Ariadna Martín Sánchez</span><a href="#privacidad">Privacidad</a></div></footer>
+
+<script>
+// Rellena estos dos valores con los del proyecto de Supabase (ver supabase-luz/README.md).
+// Vacíos = vista previa: la página funciona, pero no guarda nada.
+const CFG = { url: '', key: '' };
+{
+  const TEXTO = '2027-01';   // versión de los textos de consentimiento
+  const $ = id => document.getElementById(id);
+  const live = !!(CFG.url && CFG.key);
+  const canal = new URLSearchParams(location.search).get('c') || '';
+  const rpc = (fn, body) => fetch(CFG.url + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(r => { if (!r.ok) throw new Error('http ' + r.status); });
+
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const largo = d => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 13; i++) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
+    const t = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    $('vence').add(new Option(t[0].toUpperCase() + t.slice(1), ymd(d)));
+  }
+  $('vence').add(new Option('No lo sé', 'nose'));
+
+  // Fecha del aviso: 45 días antes del día 1 del mes de vencimiento. null si ya ha pasado o no se sabe.
+  const fecha = () => {
+    const v = $('vence').value;
+    if (!v || v === 'nose') return null;
+    const [y, m] = v.split('-').map(Number), d = new Date(y, m - 1, 1 - 45);
+    return d > hoy ? d : null;
+  };
+  const mensaje = () => {
+    const v = $('vence').value, d = fecha();
+    return v === 'nose' ? 'Te escribiré para ayudarte a encontrar la fecha.'
+      : d ? 'Te escribiré hacia el ' + largo(d) + '.'
+      : 'Vence en menos de 45 días: te escribiré esta misma semana.';
+  };
+  $('vence').onchange = () => { $('cuando').hidden = !$('vence').value; $('cuando').textContent = mensaje(); };
+
+  const falla = (msg, id) => { $('err').textContent = msg; $('err').hidden = false; if (id) $(id).focus(); };
+  $('f').onsubmit = async e => {
+    e.preventDefault();
+    $('err').hidden = true;
+    const email = $('email').value.trim(), v = $('vence').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return falla('Revisa el email: parece incompleto.', 'email');
+    if (!v) return falla('Elige un mes o «No lo sé».', 'vence');
+    if (!$('aviso').checked) return falla('Necesito tu permiso para enviarte el aviso.', 'aviso');
+    $('go').disabled = true;
+    try {
+      if (live && !$('web').value) await rpc('luz_registro', {
+        p_email: email, p_vence: v === 'nose' ? null : v,
+        p_hogar: [...document.querySelectorAll('[name=hogar]:checked')].map(x => x.value),
+        p_revisar: $('revisar').checked, p_aviso: true, p_recomendaciones: $('recos').checked,
+        p_texto: TEXTO, p_canal: canal
+      });
+    } catch (x) {
+      $('go').disabled = false;
+      return falla('No se ha podido guardar. Prueba otra vez o escríbeme a hello@ariadnamartin.dev.');
+    }
+    if (!live) $('dt').textContent = 'Vista previa: no se ha guardado nada';
+    $('dm').textContent = mensaje() + ($('revisar').checked ? ' Para la revisión, te pediré los datos por email.' : '');
+    const d = fecha();
+    if (d) {
+      const f = x => ymd(x).replaceAll('-', ''), fin = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ariadnamartin.dev//Alerta Mes 12//ES', 'BEGIN:VEVENT',
+        'UID:luz-' + f(d) + '@ariadnamartin.dev', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''),
+        'DTSTART;VALUE=DATE:' + f(d), 'DTEND;VALUE=DATE:' + f(fin), 'SUMMARY:Revisar la tarifa de la luz',
+        'DESCRIPTION:El descuento vence en unos 45 días.', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+      $('ics').href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      $('ics').hidden = false;
+    }
+    $('f').hidden = true; $('done').hidden = false; $('done').focus();
+  };
+
+  // Suma 1 al contador del día, sin contar recargas ni volver atrás.
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (live && (!nav || nav.type === 'navigate')) rpc('luz_visita', { p_canal: canal }).catch(() => {});
+}
+</script>
+</body>
+</html>
